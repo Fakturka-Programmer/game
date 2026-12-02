@@ -27,6 +27,7 @@ type Persisted = {
   playerHp: number
   levels: Levels
   lastHitAt: number
+  nextPlayerHitAt: number
   nextEnemyHitAt: number
   kills: number
   equipped: Equipped
@@ -61,6 +62,7 @@ export function writeSave(state: GameState): void {
     playerHp: state.playerHp,
     levels: state.levels,
     lastHitAt: state.lastHitAt,
+    nextPlayerHitAt: state.nextPlayerHitAt,
     nextEnemyHitAt: state.nextEnemyHitAt,
     kills: state.kills,
     equipped: state.equipped,
@@ -109,6 +111,7 @@ function stateFromPersisted(data: Persisted): GameState {
     playerHp: Math.min(maxPlayer, Math.max(1, data.playerHp)),
     levels: data.levels,
     lastHitAt: data.lastHitAt,
+    nextPlayerHitAt: data.nextPlayerHitAt,
     nextEnemyHitAt: data.nextEnemyHitAt,
     kills: Math.max(0, Math.floor(data.kills)),
     hitSerial: 0,
@@ -152,6 +155,7 @@ function asPersisted(value: unknown): Persisted | null {
     playerHp,
     levels,
     lastHitAt: asFinite(data.lastHitAt) ?? 0,
+    nextPlayerHitAt: asFinite(data.nextPlayerHitAt) ?? 0,
     nextEnemyHitAt: asFinite(data.nextEnemyHitAt) ?? 0,
     kills: asFinite(data.kills) ?? 0,
     equipped: asEquipped(data.equipped),
@@ -173,6 +177,7 @@ function asLevels(value: unknown): Levels | null {
   return {
     attack: Math.max(0, Math.floor(attack)),
     health: Math.max(0, Math.floor(health ?? 0)),
+    attackSpeed: Math.max(0, Math.floor(asFinite(levels.attackSpeed) ?? 0)),
     critChance: Math.max(0, Math.floor(critChance)),
     critDamage: Math.max(0, Math.floor(critDamage)),
   }
@@ -207,6 +212,7 @@ function asItem(value: unknown): Item | null {
   const armor = asFinite(data.armor)
   const critChance = asFinite(data.critChance)
   const critDamage = asFinite(data.critDamage)
+  const attackSpeed = asFinite(data.attackSpeed) ?? 0
   if (
     id === null ||
     tier === null ||
@@ -230,6 +236,7 @@ function asItem(value: unknown): Item | null {
     attack: Math.max(0, Math.floor(attack)),
     hp: Math.max(0, Math.floor(hp)),
     armor: Math.max(0, Math.floor(armor)),
+    attackSpeed: Math.max(0, attackSpeed),
     critChance: Math.max(0, critChance),
     critDamage: Math.max(0, critDamage),
   }

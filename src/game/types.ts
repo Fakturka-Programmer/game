@@ -1,4 +1,4 @@
-export type UpgradeId = "attack" | "health" | "critChance" | "critDamage"
+export type UpgradeId = "attack" | "health" | "attackSpeed" | "critChance" | "critDamage"
 
 export type Levels = Record<UpgradeId, number>
 
@@ -50,6 +50,7 @@ export type ItemStats = {
   attack: number
   hp: number
   armor: number
+  attackSpeed: number
   critChance: number
   critDamage: number
 }
@@ -80,6 +81,7 @@ export type GameState = {
   playerHp: number
   levels: Levels
   lastHitAt: number
+  nextPlayerHitAt: number
   nextEnemyHitAt: number
   kills: number
   hitSerial: number

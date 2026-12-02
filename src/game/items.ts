@@ -67,15 +67,15 @@ export const RARITY_LABELS: Record<Rarity, string> = {
 
 /** Mean stats of a common tier-1 piece. Core 6 ≈ +2 atk, +30 HP, +2 armor. */
 export const SLOT_BASE: Record<GearSlot, ItemStats> = {
-  sword: { attack: 2, hp: 0, armor: 0, critChance: 0.01, critDamage: 0.05 },
-  armor: { attack: 0, hp: 10, armor: 1, critChance: 0, critDamage: 0 },
-  chainmail: { attack: 0, hp: 7, armor: 1, critChance: 0, critDamage: 0 },
-  greaves: { attack: 0, hp: 6, armor: 0, critChance: 0, critDamage: 0 },
-  boots: { attack: 0, hp: 4, armor: 0, critChance: 0, critDamage: 0 },
-  shoulders: { attack: 0, hp: 4, armor: 1, critChance: 0, critDamage: 0 },
-  bracers: { attack: 1, hp: 0, armor: 0, critChance: 0.01, critDamage: 0 },
-  ring: { attack: 0, hp: 2, armor: 0, critChance: 0.01, critDamage: 0.04 },
-  amulet: { attack: 0, hp: 3, armor: 0, critChance: 0.015, critDamage: 0.06 },
+  sword: { attack: 2, hp: 0, armor: 0, attackSpeed: 0.03, critChance: 0.01, critDamage: 0.05 },
+  armor: { attack: 0, hp: 10, armor: 1, attackSpeed: 0, critChance: 0, critDamage: 0 },
+  chainmail: { attack: 0, hp: 7, armor: 1, attackSpeed: 0, critChance: 0, critDamage: 0 },
+  greaves: { attack: 0, hp: 6, armor: 0, attackSpeed: 0, critChance: 0, critDamage: 0 },
+  boots: { attack: 0, hp: 4, armor: 0, attackSpeed: 0.04, critChance: 0, critDamage: 0 },
+  shoulders: { attack: 0, hp: 4, armor: 1, attackSpeed: 0, critChance: 0, critDamage: 0 },
+  bracers: { attack: 1, hp: 0, armor: 0, attackSpeed: 0.02, critChance: 0.01, critDamage: 0 },
+  ring: { attack: 0, hp: 2, armor: 0, attackSpeed: 0, critChance: 0.01, critDamage: 0.04 },
+  amulet: { attack: 0, hp: 3, armor: 0, attackSpeed: 0, critChance: 0.015, critDamage: 0.06 },
 }
 
 const NAMES: Record<GearSlot, { forest: string[]; desert: string[] }> = {
@@ -121,6 +121,7 @@ export const ZERO_STATS: ItemStats = {
   attack: 0,
   hp: 0,
   armor: 0,
+  attackSpeed: 0,
   critChance: 0,
   critDamage: 0,
 }
@@ -150,6 +151,7 @@ export function addStats(a: ItemStats, b: ItemStats): ItemStats {
     attack: a.attack + b.attack,
     hp: a.hp + b.hp,
     armor: a.armor + b.armor,
+    attackSpeed: a.attackSpeed + b.attackSpeed,
     critChance: a.critChance + b.critChance,
     critDamage: a.critDamage + b.critDamage,
   }
@@ -167,6 +169,7 @@ export function itemScore(item: ItemStats): number {
     item.attack * 4 +
     item.hp * 0.45 +
     item.armor * 3.2 +
+    item.attackSpeed * 80 +
     item.critChance * 90 +
     item.critDamage * 22
   )
@@ -222,6 +225,7 @@ export function createItem(
     attack: rollStat(base.attack, factor, rng, false),
     hp: rollStat(base.hp, factor, rng, false),
     armor: rollStat(base.armor, factor, rng, false),
+    attackSpeed: rollStat(base.attackSpeed, factor, rng, true),
     critChance: rollStat(base.critChance, factor, rng, true),
     critDamage: rollStat(base.critDamage, factor, rng, true),
   }

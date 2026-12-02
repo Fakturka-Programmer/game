@@ -1,6 +1,7 @@
 import {
   ARMOR_K,
-  TAP_COOLDOWN,
+  CRIT_CHANCE_CAP,
+  HASTE_CAP,
   attackDamage,
   critChance,
   critMultiplier,
@@ -9,7 +10,7 @@ import {
   enemyMaxHp,
   incomingDamage,
   playerMaxHp,
-  CRIT_CHANCE_CAP,
+  swingInterval,
 } from "./balance.ts"
 import { gearTotals } from "./items.ts"
 import type { GameState, ItemStats } from "./types.ts"
@@ -18,6 +19,9 @@ export type PlayerCombat = {
   attack: number
   maxHp: number
   armor: number
+  haste: number
+  interval: number
+  attacksPerSecond: number
   critChance: number
   critMultiplier: number
   avgDamage: number
@@ -29,14 +33,19 @@ export function playerCombat(state: Pick<GameState, "levels" | "equipped">): Pla
   const gear = gearTotals(state.equipped)
   const attack = attackDamage(state.levels.attack) + gear.attack
   const maxHp = playerMaxHp(state.levels.health) + gear.hp
+  const haste = Math.min(HASTE_CAP, gear.attackSpeed)
+  const interval = swingInterval(state.levels.attackSpeed, haste)
   const chance = Math.min(CRIT_CHANCE_CAP, critChance(state.levels.critChance) + gear.critChance)
   const multiplier = critMultiplier(state.levels.critDamage) + gear.critDamage
   const avgDamage = attack * (1 - chance) + attack * multiplier * chance
-  const dps = avgDamage / (TAP_COOLDOWN / 1000)
+  const dps = avgDamage / (interval / 1000)
   return {
     attack,
     maxHp,
     armor: gear.armor,
+    haste,
+    interval,
+    attacksPerSecond: 1000 / interval,
     critChance: chance,
     critMultiplier: multiplier,
     avgDamage,
@@ -49,14 +58,14 @@ export type FightForecast = {
   ttk: number
   ttd: number
   leftoverRatio: number
-  taps: number
+  swings: number
   hitsTaken: number
   won: boolean
 }
 
 /**
- * Expected-value clicker fight: every tap deals avgDamage, every enemy tick
- * deals mitigated damage. Used to lock the floor-tier treadmill in tests.
+ * Expected-value auto-battle: every player swing deals avgDamage, every enemy
+ * tick deals mitigated damage. Used to lock the floor-tier treadmill in tests.
  */
 export function forecastFight(
   combat: PlayerCombat,
@@ -68,8 +77,8 @@ export function forecastFight(
   const incoming = incomingDamage(raw, combat.armor)
   const interval = enemyInterval(floor, boss)
   const hit = Math.max(1, Math.round(combat.avgDamage))
-  const taps = Math.ceil(enemyHp / hit)
-  const ttk = taps * TAP_COOLDOWN
+  const swings = Math.ceil(enemyHp / hit)
+  const ttk = swings * combat.interval
   const hitsTaken = Math.floor(Math.max(0, ttk - 1) / interval)
   const damageTaken = hitsTaken * incoming
   const leftover = combat.maxHp - damageTaken
@@ -78,7 +87,7 @@ export function forecastFight(
     ttk,
     ttd,
     leftoverRatio: leftover / combat.maxHp,
-    taps,
+    swings,
     hitsTaken,
     won: leftover > 0,
   }

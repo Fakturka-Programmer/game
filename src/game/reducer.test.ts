@@ -20,9 +20,9 @@ const alwaysCrit = () => 0
 function killCurrent(state: ReturnType<typeof freshState>, now = 0, rng = calm) {
   let next = state
   let t = now
-  for (let i = 0; i < 400 && next.kills === state.kills; i++) {
-    t += 200
-    next = reduce(next, { type: "tap", now: t }, rng)
+  for (let i = 0; i < 800 && next.kills === state.kills; i++) {
+    t += 50
+    next = reduce(next, { type: "tick", now: t }, rng)
   }
   return { state: next, now: t }
 }
@@ -98,7 +98,12 @@ describe("boss", () => {
   })
 
   it("keeps chaining a second boss", () => {
-    let state = reduce(freshState(), { type: "challenge-boss", now: 10 }, calm)
+    const strong = {
+      ...freshState(),
+      levels: { attack: 5, health: 4, attackSpeed: 4, critChance: 0, critDamage: 0 },
+      playerHp: playerMaxHp(4),
+    }
+    let state = reduce(strong, { type: "challenge-boss", now: 10 }, calm)
     state = reduce(state, { type: "toggle-next" }, calm)
     const first = killCurrent(state, 10)
     const second = killCurrent(first.state, first.now)
@@ -110,9 +115,10 @@ describe("boss", () => {
     const start = {
       ...reduce(freshState(), { type: "challenge-boss", now: 10 }, calm),
       playerHp: 1,
+      nextPlayerHitAt: 9_000,
       nextEnemyHitAt: 50,
     }
-    const dead = reduce(start, { type: "enemy-hit", now: 50 }, calm)
+    const dead = reduce(start, { type: "tick", now: 50 }, calm)
     expect(dead.fightingBoss).toBe(false)
     expect(dead.floor).toBe(1)
     expect(dead.playerHp).toBe(playerMaxHp(0))
@@ -135,21 +141,22 @@ describe("boss", () => {
 
 describe("fight", () => {
   it("rolls a crit when the swing connects", () => {
-    const hit = reduce(freshState(), { type: "tap", now: 1_000 }, alwaysCrit)
+    const ready = { ...freshState(), nextPlayerHitAt: 1_000, nextEnemyHitAt: 9_000 }
+    const hit = reduce(ready, { type: "tick", now: 1_000 }, alwaysCrit)
     expect(hit.floats[0]?.crit).toBe(true)
-    expect(hit.floats[0]?.amount).toBe(9)
+    expect(hit.floats[0]?.amount).toBe(12)
   })
 
-  it("hurts the player on the timer even without a tap", () => {
-    const armed = { ...freshState(), nextEnemyHitAt: 1_000 }
-    const hit = reduce(armed, { type: "enemy-hit", now: 1_000 }, calm)
+  it("hurts the player on the timer without a player swing", () => {
+    const armed = { ...freshState(), nextPlayerHitAt: 9_000, nextEnemyHitAt: 1_000 }
+    const hit = reduce(armed, { type: "tick", now: 1_000 }, calm)
     expect(hit.playerHp).toBe(playerMaxHp(0) - enemyDamage(1, false))
     expect(hit.nextEnemyHitAt).toBe(1_000 + enemyInterval(1, false))
   })
 
   it("restarts the same farm stage if trash kills you", () => {
-    const start = { ...freshState(), playerHp: 1, nextEnemyHitAt: 50 }
-    const dead = reduce(start, { type: "enemy-hit", now: 50 }, calm)
+    const start = { ...freshState(), playerHp: 1, nextPlayerHitAt: 9_000, nextEnemyHitAt: 50 }
+    const dead = reduce(start, { type: "tick", now: 50 }, calm)
     expect(dead.floor).toBe(1)
     expect(dead.fightingBoss).toBe(false)
   })
@@ -219,9 +226,9 @@ describe("gear", () => {
       ...state,
       itemSerial: 4,
       inventory: [
-        { id: 1, slot: "ring", tier: 1, rarity: "common", name: "Кольцо кости", attack: 0, hp: 2, armor: 0, critChance: 0.01, critDamage: 0 },
-        { id: 2, slot: "ring", tier: 1, rarity: "uncommon", name: "Перстень вожака", attack: 0, hp: 4, armor: 0, critChance: 0.02, critDamage: 0.05 },
-        { id: 3, slot: "ring", tier: 1, rarity: "rare", name: "Обойма клыка", attack: 0, hp: 8, armor: 0, critChance: 0.03, critDamage: 0.1 },
+        { id: 1, slot: "ring", tier: 1, rarity: "common", name: "Кольцо кости", attack: 0, hp: 2, armor: 0, attackSpeed: 0, critChance: 0.01, critDamage: 0 },
+        { id: 2, slot: "ring", tier: 1, rarity: "uncommon", name: "Перстень вожака", attack: 0, hp: 4, armor: 0, attackSpeed: 0, critChance: 0.02, critDamage: 0.05 },
+        { id: 3, slot: "ring", tier: 1, rarity: "rare", name: "Обойма клыка", attack: 0, hp: 8, armor: 0, attackSpeed: 0, critChance: 0.03, critDamage: 0.1 },
       ],
     }
     state = reduce(state, { type: "equip", id: 1 }, calm)

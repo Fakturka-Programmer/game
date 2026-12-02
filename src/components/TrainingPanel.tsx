@@ -1,4 +1,4 @@
-import { Heart, Sparkles, Swords, X, Zap } from "lucide-react"
+import { Gauge, Heart, Sparkles, Swords, X, Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { formatGold, nextUpgradeCost, UPGRADES } from "../game/content.ts"
 import { UPGRADE_CAPS } from "../game/balance.ts"
@@ -8,6 +8,7 @@ import { Berserker } from "./figures.tsx"
 const ICONS: Record<UpgradeId, typeof Swords> = {
   attack: Swords,
   health: Heart,
+  attackSpeed: Gauge,
   critChance: Sparkles,
   critDamage: Zap,
 }

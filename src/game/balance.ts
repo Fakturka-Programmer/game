@@ -1,36 +1,34 @@
 import type { Levels, Rarity, UpgradeId } from "./types.ts"
 
 /**
- * Floor-tier treadmill
+ * Floor-tier treadmill — auto-battle
  *
- * Each stage is a closed power check. Trash and the boss of floor N drop only
- * tier-N gear. A full (or even half) set of the previous floor should let you
- * *barely* take the new boss if you tap well; farming the new tier plus a few
- * berserk buys is what makes the same boss comfortable.
+ * The berserker swings on a timer. Attack-speed upgrades and gear haste
+ * shorten the interval; they never replace a new floor's item tier.
  *
- * Combat identity (perfect tapping, expected damage — no RNG):
- *   playerDps = avgDamage / (TAP_COOLDOWN / 1000)
+ *   interval  = max(MIN_SWING_MS, BASE_SWING_MS * 0.95^speedLevel / (1 + haste))
+ *   playerDps = avgDamage / (interval / 1000)
  *   ttk       = enemyHp / playerDps
  *   incoming  = rawEnemyDamage * ARMOR_K / (ARMOR_K + armor)
  *   ttd       = maxHp / (incoming / enemyInterval)
- *   win if ttd > ttk, leftover HP ≈ 1 - ttk/ttd
+ *   win if ttd > ttk
  *
  * Targets, encoded in balance.test.ts:
- *   Floor 1.1, naked:        farm TTK 2.5–4.5s, boss leftover 5–25% HP
- *   Floor 1.1, farmed:       boss leftover ≥ 55% HP
- *   Floor 1.2, 1.1 loadout:  boss leftover clearly below farmed 1.1 (gate again)
- *   Floor 1.2, farmed:       comfort restored vs arriving at 1.2
- *
- * Gear and enemy HP share TIER_GROWTH so replacing a set restores the
- * comfort buffer. Berserk upgrades are a slow gold sink (~3 buys / farm)
- * and must not skip a tier on their own.
+ *   Floor 1.1, naked:        farm TTK 4–7s, boss leftover 5–25% HP
+ *   Floor 1.1, farmed:       boss leftover ≥ 50% HP
+ *   Floor 1.2, 1.1 loadout:  leftover clearly below farmed 1.1
+ *   Floor 1.2, farmed:       comfort restored
  */
 
-export const TAP_COOLDOWN = 140
+export const BASE_SWING_MS = 1000
+export const MIN_SWING_MS = 420
+export const SPEED_PER_LEVEL = 0.05
+export const HASTE_CAP = 0.55
 
 export const UPGRADE_CAPS: Record<UpgradeId, number> = {
   attack: 200,
   health: 200,
+  attackSpeed: 40,
   critChance: 45,
   critDamage: 20,
 }
@@ -50,11 +48,11 @@ export const RARITY_MULT: Record<Rarity, number> = {
 }
 
 export function attackDamage(level: number): number {
-  return 6 + level
+  return 8 + level
 }
 
 export function playerMaxHp(level: number): number {
-  return 120 + level * 10
+  return 130 + level * 12
 }
 
 export function critChance(level: number): number {
@@ -65,10 +63,21 @@ export function critMultiplier(level: number): number {
   return 1.5 + level * 0.12
 }
 
+export function swingInterval(level: number, haste = 0): number {
+  const fromLevels = BASE_SWING_MS * (1 - SPEED_PER_LEVEL) ** Math.max(0, level)
+  const cappedHaste = Math.min(HASTE_CAP, Math.max(0, haste))
+  const withGear = fromLevels / (1 + cappedHaste)
+  return Math.max(MIN_SWING_MS, Math.round(withGear))
+}
+
+export function attacksPerSecond(level: number, haste = 0): number {
+  return 1000 / swingInterval(level, haste)
+}
+
 export function enemyMaxHp(floor: number, boss: boolean): number {
   const safe = Math.max(1, floor)
-  const farm = Math.round(150 * TIER_GROWTH ** (safe - 1))
-  return boss ? Math.round(farm * 4.15) : farm
+  const farm = Math.round(48 * TIER_GROWTH ** (safe - 1))
+  return boss ? Math.round(farm * 3.5) : farm
 }
 
 export function goldReward(floor: number, boss: boolean): number {
@@ -79,20 +88,21 @@ export function goldReward(floor: number, boss: boolean): number {
 
 export function enemyDamage(floor: number, boss: boolean): number {
   const safe = Math.max(1, floor)
-  const farm = 6 * 1.14 ** (safe - 1)
-  const raw = boss ? 6 * 1.22 ** (safe - 1) : farm
+  const farm = 4 * 1.14 ** (safe - 1)
+  const raw = boss ? 5 * 1.2 ** (safe - 1) : farm
   return Math.max(1, Math.round(raw))
 }
 
 export function enemyInterval(floor: number, boss: boolean): number {
   const safe = Math.max(1, floor)
-  const ms = Math.max(560, 1100 * 0.985 ** (safe - 1))
+  const ms = Math.max(620, 1250 * 0.985 ** (safe - 1))
   return Math.round(boss ? ms * 0.72 : ms)
 }
 
 export function upgradeCost(id: UpgradeId, level: number): number {
   if (id === "attack") return Math.round(55 * 1.48 ** level)
   if (id === "health") return Math.round(60 * 1.46 ** level)
+  if (id === "attackSpeed") return Math.round(70 * 1.47 ** level)
   if (id === "critChance") return Math.round(80 * 1.44 ** level)
   return Math.round(90 * 1.44 ** level)
 }
@@ -111,8 +121,4 @@ export function averageDamage(levels: Levels): number {
 
 export function dropChance(boss: boolean): number {
   return boss ? 1 : FARM_DROP_CHANCE
-}
-
-export function tapsToKill(enemyHp: number, avgHit: number): number {
-  return Math.ceil(enemyHp / Math.max(1, avgHit))
 }
