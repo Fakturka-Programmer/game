@@ -59,11 +59,7 @@ export const EQUIP_LABELS: Record<EquipSlot, string> = {
   amulet: SLOT_LABELS.amulet,
 }
 
-export const RARITY_LABELS: Record<Rarity, string> = {
-  common: "Обычный",
-  uncommon: "Крепкий",
-  rare: "Курганный",
-}
+export { RARITY_LABELS } from "./rarity.ts"
 
 /** Mean stats of a common tier-1 piece. Core 6 ≈ +2 atk, +30 HP, +2 armor. */
 export const SLOT_BASE: Record<GearSlot, ItemStats> = {
@@ -218,17 +214,7 @@ export function pickGearSlot(rng: Rng): GearSlot {
   return GEAR_SLOTS[index]
 }
 
-export function pickRarity(boss: boolean, rng: Rng): Rarity {
-  const roll = rng()
-  if (boss) {
-    if (roll < 0.18) return "rare"
-    if (roll < 0.55) return "uncommon"
-    return "common"
-  }
-  if (roll < 0.08) return "rare"
-  if (roll < 0.32) return "uncommon"
-  return "common"
-}
+export { pickRarity } from "./rarity.ts"
 
 function rollStat(base: number, factor: number, rng: Rng, fractional: boolean): number {
   if (base <= 0) return 0
@@ -268,11 +254,11 @@ export function createItem(
 }
 
 /** Deterministic midpoint item — used by balance tests and UI previews. */
-export function meanItem(id: number, slot: GearSlot, tier: number, rarity: Rarity = "common"): Item {
+export function meanItem(id: number, slot: GearSlot, tier: number, rarity: Rarity = "grey"): Item {
   return createItem(id, slot, tier, rarity, () => 0.5)
 }
 
-export function coreSet(tier: number, rarity: Rarity = "common"): Equipped {
+export function coreSet(tier: number, rarity: Rarity = "grey"): Equipped {
   const equipped = emptyEquipped()
   const core: EquipSlot[] = ["sword", "armor", "chainmail", "greaves", "boots", "amulet"]
   core.forEach((slot, index) => {
@@ -281,7 +267,7 @@ export function coreSet(tier: number, rarity: Rarity = "common"): Equipped {
   return equipped
 }
 
-export function fullSet(tier: number, rarity: Rarity = "common"): Equipped {
+export function fullSet(tier: number, rarity: Rarity = "grey"): Equipped {
   const equipped = emptyEquipped()
   EQUIP_SLOTS.forEach((slot, index) => {
     equipped[slot] = meanItem(index + 1, gearSlotOf(slot), tier, rarity)

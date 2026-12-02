@@ -92,16 +92,16 @@ describe("floor-tier treadmill", () => {
 
 describe("item power", () => {
   it("grows a tier-2 sword past a tier-1 sword of the same rarity", () => {
-    const t1 = meanItem(1, "sword", 1, "common")
-    const t2 = meanItem(2, "sword", 2, "common")
+    const t1 = meanItem(1, "sword", 1, "grey")
+    const t2 = meanItem(2, "sword", 2, "grey")
     expect(t2.attack).toBeGreaterThanOrEqual(t1.attack)
     expect(t2.tier).toBe(2)
   })
 
-  it("keeps a previous-floor rare close to, not far above, a new common", () => {
-    const rare = meanItem(1, "sword", 1, "rare")
-    const next = meanItem(2, "sword", 2, "common")
-    expect(rare.attack).toBeGreaterThanOrEqual(next.attack - 1)
-    expect(rare.attack).toBeLessThanOrEqual(next.attack + 2)
+  it("keeps a previous-floor blue close to, not far above, a new grey", () => {
+    const blue = meanItem(1, "sword", 1, "blue")
+    const next = meanItem(2, "sword", 2, "grey")
+    expect(blue.attack).toBeGreaterThanOrEqual(next.attack - 1)
+    expect(blue.attack).toBeLessThanOrEqual(next.attack + 2)
   })
 })

@@ -17,9 +17,9 @@ import {
   emptyEquipped,
   gearTotals,
   pickGearSlot,
-  pickRarity,
   targetSlot,
 } from "./items.ts"
+import { dropLuck, pickRarity } from "./rarity.ts"
 import { playerCombat } from "./stats.ts"
 import { pickEnemyKind } from "./world.ts"
 import type { EquipSlot, GameState, Item, UpgradeId } from "./types.ts"
@@ -215,7 +215,7 @@ function collectDrops(state: GameState, now: number, rng: Rng): Pick<
       serial,
       pickGearSlot(rng),
       state.floor,
-      pickRarity(state.fightingBoss, rng),
+      pickRarity(state.floor, state.fightingBoss, dropLuck(state.levels), rng),
       rng,
     )
     serial += 1

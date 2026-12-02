@@ -44,7 +44,7 @@ export type EquipSlot =
   | "ring2"
   | "amulet"
 
-export type Rarity = "common" | "uncommon" | "rare"
+export type Rarity = "grey" | "green" | "blue" | "purple" | "yellow" | "red"
 
 export type ItemStats = {
   attack: number

@@ -248,8 +248,20 @@ function asGearSlot(value: unknown): GearSlot | null {
     : null
 }
 
+const RARITY_FROM_SAVE: Record<string, Rarity> = {
+  grey: "grey",
+  green: "green",
+  blue: "blue",
+  purple: "purple",
+  yellow: "yellow",
+  red: "red",
+  common: "grey",
+  uncommon: "green",
+  rare: "blue",
+}
+
 function asRarity(value: unknown): Rarity | null {
-  return value === "common" || value === "uncommon" || value === "rare" ? value : null
+  return typeof value === "string" ? (RARITY_FROM_SAVE[value] ?? null) : null
 }
 
 function asFinite(value: unknown): number | null {
