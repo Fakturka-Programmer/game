@@ -20,7 +20,7 @@ export function useGame(paused: boolean) {
     if (paused) return
     let frame = 0
     const loop = () => {
-      dispatch({ type: "enemy-hit", now: Date.now() })
+      dispatch({ type: "tick", now: Date.now() })
       frame = requestAnimationFrame(loop)
     }
     frame = requestAnimationFrame(loop)
@@ -40,7 +40,6 @@ export function useGame(paused: boolean) {
 
   return {
     state,
-    tap: () => dispatch({ type: "tap", now: Date.now() }),
     challengeBoss: () => dispatch({ type: "challenge-boss", now: Date.now() }),
     toggleNext: () => dispatch({ type: "toggle-next" }),
     retreatBoss: () => dispatch({ type: "retreat-boss", now: Date.now() }),

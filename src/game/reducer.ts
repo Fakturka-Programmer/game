@@ -1,5 +1,4 @@
 import {
-  TAP_COOLDOWN,
   UPGRADE_CAPS,
   BOSS_SECOND_DROP_CHANCE,
   INVENTORY_CAP,
@@ -25,8 +24,7 @@ import { pickEnemyKind } from "./world.ts"
 import type { EquipSlot, GameState, Item, UpgradeId } from "./types.ts"
 
 export type Action =
-  | { type: "tap"; now: number }
-  | { type: "enemy-hit"; now: number }
+  | { type: "tick"; now: number }
   | { type: "challenge-boss"; now: number }
   | { type: "toggle-next" }
   | { type: "retreat-boss"; now: number }
@@ -48,8 +46,9 @@ export function freshState(rng: Rng = Math.random): GameState {
     enemyKind: pickEnemyKind(1, rng),
     enemyHp: enemyMaxHp(1, false),
     playerHp: playerMaxHp(0),
-    levels: { attack: 0, health: 0, critChance: 0, critDamage: 0 },
+    levels: { attack: 0, health: 0, attackSpeed: 0, critChance: 0, critDamage: 0 },
     lastHitAt: 0,
+    nextPlayerHitAt: 0,
     nextEnemyHitAt: 0,
     kills: 0,
     hitSerial: 0,
@@ -66,11 +65,8 @@ export function freshState(rng: Rng = Math.random): GameState {
 
 export function reduce(state: GameState, action: Action, rng: Rng = Math.random): GameState {
   switch (action.type) {
-    case "tap":
-      if (action.now - state.lastHitAt < TAP_COOLDOWN) return state
-      return strike(state, action.now, rng)
-    case "enemy-hit":
-      return enemyStrike(state, action.now, rng)
+    case "tick":
+      return tick(state, action.now, rng)
     case "challenge-boss":
       return challengeBoss(state, action.now, rng)
     case "toggle-next":
@@ -130,6 +126,7 @@ function spawn(
     fightingBoss,
     enemyKind,
     enemyHp: enemyMaxHp(floor, fightingBoss),
+    nextPlayerHitAt: now + Math.min(280, Math.round(combat.interval * 0.35)),
     nextEnemyHitAt: now + enemyInterval(floor, fightingBoss),
     floats: [],
     playerHp: extra.playerHp ?? combat.maxHp,
@@ -146,6 +143,20 @@ function retreatBoss(state: GameState, now: number, rng: Rng): GameState {
   return spawn(state, state.floor, false, now, rng, { notice: null })
 }
 
+function tick(state: GameState, now: number, rng: Rng): GameState {
+  let next = state
+  const combat = playerCombat(next)
+  if (next.nextPlayerHitAt === 0) {
+    next = { ...next, nextPlayerHitAt: now + combat.interval }
+  }
+  if (next.nextEnemyHitAt === 0) {
+    next = { ...next, nextEnemyHitAt: now + enemyInterval(next.floor, next.fightingBoss) }
+  }
+  if (now >= next.nextPlayerHitAt) next = strike(next, now, rng)
+  if (now >= next.nextEnemyHitAt && next.playerHp > 0) next = enemyStrike(next, now, rng)
+  return next
+}
+
 function strike(state: GameState, now: number, rng: Rng): GameState {
   const combat = playerCombat(state)
   const crit = rng() < combat.critChance
@@ -156,6 +167,7 @@ function strike(state: GameState, now: number, rng: Rng): GameState {
     ...state,
     enemyHp: state.enemyHp - amount,
     lastHitAt: now,
+    nextPlayerHitAt: now + combat.interval,
     hitSerial: nextSerial,
     floats: [...state.floats, { id: nextSerial, amount, crit, onto: "enemy" as const }].slice(-6),
   }
@@ -227,13 +239,6 @@ function collectDrops(state: GameState, rng: Rng): Pick<
 }
 
 function enemyStrike(state: GameState, now: number, rng: Rng): GameState {
-  if (state.nextEnemyHitAt === 0) {
-    return {
-      ...state,
-      nextEnemyHitAt: now + enemyInterval(state.floor, state.fightingBoss),
-    }
-  }
-  if (now < state.nextEnemyHitAt) return state
   const combat = playerCombat(state)
   const amount = incomingDamage(enemyDamage(state.floor, state.fightingBoss), combat.armor)
   const playerHp = state.playerHp - amount

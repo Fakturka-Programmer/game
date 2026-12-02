@@ -103,10 +103,11 @@ export function GearPanel({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
             <StatChip label="Атака" value={String(combat.attack)} />
             <StatChip label="Здоровье" value={String(combat.maxHp)} />
             <StatChip label="Броня" value={String(combat.armor)} />
+            <StatChip label="Скорость" value={`${formatDecimal(combat.attacksPerSecond)} уд/с`} />
             <StatChip
               label="Крит"
               value={`${Math.round(combat.critChance * 100)}% ×${formatDecimal(combat.critMultiplier)}`}

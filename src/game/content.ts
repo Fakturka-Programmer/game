@@ -1,5 +1,6 @@
 import {
   attackDamage,
+  attacksPerSecond,
   critChance,
   critMultiplier,
   playerMaxHp,
@@ -63,6 +64,12 @@ export const UPGRADES: UpgradeView[] = [
       withGear(String(playerMaxHp(state.levels.health + 1)), gearTotals(state.equipped).hp),
   },
   {
+    id: "attackSpeed",
+    name: "Скорость атаки",
+    current: (state) => speedLabel(state, state.levels.attackSpeed),
+    next: (state) => speedLabel(state, state.levels.attackSpeed + 1),
+  },
+  {
     id: "critChance",
     name: "Вероятность критического удара",
     current: (state) => {
@@ -102,11 +109,22 @@ export function nextUpgradeCost(state: GameState, id: UpgradeId): number | null 
 
 export type StatLine = { key: string; label: string; text: string }
 
+function speedLabel(state: GameState, level: number): string {
+  const haste = gearTotals(state.equipped).attackSpeed
+  return `${formatDecimal(attacksPerSecond(level, haste))} уд/с`
+}
+
 export function itemStatLines(item: ItemStats): StatLine[] {
   const lines: StatLine[] = []
   if (item.attack) lines.push({ key: "attack", label: "Атака", text: `+${item.attack}` })
   if (item.hp) lines.push({ key: "hp", label: "Здоровье", text: `+${item.hp}` })
   if (item.armor) lines.push({ key: "armor", label: "Броня", text: `+${item.armor}` })
+  if (item.attackSpeed)
+    lines.push({
+      key: "attackSpeed",
+      label: "Скорость",
+      text: `+${Math.round(item.attackSpeed * 100)}%`,
+    })
   if (item.critChance)
     lines.push({
       key: "critChance",
