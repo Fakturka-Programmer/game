@@ -261,3 +261,31 @@ describe("gear", () => {
   })
 })
 
+describe("stage travel", () => {
+  it("unlocks the next floor after the frontier boss and lets you walk back", () => {
+    const start = reduce(freshState(), { type: "challenge-boss", now: 10 }, calm)
+    const { state, now } = killCurrent(start, 10)
+    expect(state.floor).toBe(2)
+    expect(state.clearedFloor).toBe(2)
+    const back = reduce(state, { type: "travel", floor: 1, now: now + 1 }, calm)
+    expect(back.floor).toBe(1)
+    expect(back.clearedFloor).toBe(2)
+    expect(back.fightingBoss).toBe(false)
+    expect(back.enemyHp).toBe(enemyMaxHp(1, false))
+  })
+
+  it("refuses a floor you have not cleared", () => {
+    const state = freshState()
+    expect(reduce(state, { type: "travel", floor: 3, now: 20 }, calm).floor).toBe(1)
+  })
+
+  it("does not push the frontier when you beat an old-stage boss", () => {
+    const farm = { ...freshState(), floor: 1, clearedFloor: 4 }
+    const boss = reduce(farm, { type: "challenge-boss", now: 10 }, calm)
+    const { state } = killCurrent(boss, 10)
+    expect(state.clearedFloor).toBe(4)
+    expect(state.floor).toBe(1)
+    expect(state.fightingBoss).toBe(false)
+  })
+})
+

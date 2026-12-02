@@ -74,6 +74,7 @@ export type LootToast = {
 export type GameState = {
   gold: number
   floor: number
+  clearedFloor: number
   fightingBoss: boolean
   nextBoss: boolean
   enemyKind: BeastKind

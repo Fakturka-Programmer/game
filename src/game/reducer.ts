@@ -29,6 +29,7 @@ export type Action =
   | { type: "challenge-boss"; now: number }
   | { type: "toggle-next" }
   | { type: "retreat-boss"; now: number }
+  | { type: "travel"; floor: number; now: number }
   | { type: "buy"; id: UpgradeId }
   | { type: "equip"; id: number }
   | { type: "unequip"; slot: EquipSlot }
@@ -42,6 +43,7 @@ export function freshState(rng: Rng = Math.random): GameState {
   return {
     gold: 0,
     floor: 1,
+    clearedFloor: 1,
     fightingBoss: false,
     nextBoss: false,
     enemyKind: pickEnemyKind(1, rng),
@@ -75,6 +77,8 @@ export function reduce(state: GameState, action: Action, rng: Rng = Math.random)
       return { ...state, nextBoss: !state.nextBoss }
     case "retreat-boss":
       return retreatBoss(state, action.now, rng)
+    case "travel":
+      return travel(state, action.floor, action.now, rng)
     case "buy":
       return buy(state, action.id)
     case "equip":
@@ -144,6 +148,12 @@ function retreatBoss(state: GameState, now: number, rng: Rng): GameState {
   return spawn(state, state.floor, false, now, rng, { notice: null })
 }
 
+function travel(state: GameState, floor: number, now: number, rng: Rng): GameState {
+  const dest = Math.max(1, Math.min(state.clearedFloor, Math.floor(floor)))
+  if (dest === state.floor && !state.fightingBoss) return state
+  return spawn(state, dest, false, now, rng, { notice: null, nextBoss: false })
+}
+
 function tick(state: GameState, now: number, rng: Rng): GameState {
   let next = expireLootToasts(state, now)
   const combat = playerCombat(next)
@@ -190,11 +200,20 @@ function strike(state: GameState, now: number, rng: Rng): GameState {
     return spawn(struck, state.floor, false, now, rng, extra)
   }
 
+  const frontier = state.floor >= state.clearedFloor
+  const clearedFloor = frontier ? state.floor + 1 : state.clearedFloor
+  const withClear = { ...extra, clearedFloor }
+  if (!frontier) {
+    if (state.nextBoss && state.floor + 1 <= clearedFloor) {
+      return spawn(struck, state.floor + 1, true, now, rng, withClear)
+    }
+    return spawn(struck, state.floor, false, now, rng, withClear)
+  }
   const floor = state.floor + 1
   if (state.nextBoss) {
-    return spawn(struck, floor, true, now, rng, extra)
+    return spawn(struck, floor, true, now, rng, withClear)
   }
-  return spawn(struck, floor, false, now, rng, extra)
+  return spawn(struck, floor, false, now, rng, withClear)
 }
 
 function expireLootToasts(state: GameState, now: number): GameState {

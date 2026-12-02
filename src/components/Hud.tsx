@@ -5,6 +5,7 @@ import { biomeName, biomeOf, chapterOf, waveOf } from "../game/world.ts"
 import type { GameState } from "../game/types.ts"
 import { Button } from "@/components/ui/button"
 import { DropOdds } from "./DropOdds.tsx"
+import { StagePicker } from "./StagePicker.tsx"
 
 export function Hud({
   state,
@@ -12,12 +13,14 @@ export function Hud({
   onChallenge,
   onToggleNext,
   onRetreat,
+  onTravel,
 }: {
   state: GameState
   onDismiss: () => void
   onChallenge: () => void
   onToggleNext: () => void
   onRetreat: () => void
+  onTravel: (floor: number) => void
 }) {
   const maxHp = playerCombat(state).maxHp
 
@@ -30,6 +33,7 @@ export function Hud({
             <span>
               {biomeName(biomeOf(state.floor))} {chapterOf(state.floor)}-{waveOf(state.floor)}
             </span>
+            <StagePicker state={state} onTravel={onTravel} />
             <DropOdds state={state} />
             {state.fightingBoss && (
               <span className="rounded-full bg-ember px-2 py-0.5 text-[10px] tracking-widest text-black">

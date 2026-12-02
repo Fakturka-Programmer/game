@@ -53,7 +53,7 @@ export function DropOdds({ state }: { state: GameState }) {
             >
               <p className="font-display text-sm text-bone">Добыча · {stageTag(state.floor)}</p>
               <p className="mt-0.5 text-[11px] text-muted-foreground">
-                Шанс редкости, если вещь выпала. Жёлтые и красные растут от прокачки берсерка.
+                Шанс редкости при выпадении. Чем глубже этап, тем длиннее редкий хвост; прокачка берсерка чуть тянет его вверх.
               </p>
               <div className="mt-2 grid grid-cols-[1fr_auto_auto] items-center gap-x-3 gap-y-1 text-xs">
                 <span />

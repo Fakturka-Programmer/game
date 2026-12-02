@@ -11,7 +11,7 @@ import { useGame } from "./game/useGame.ts"
 
 export default function App() {
   const [panel, setPanel] = useState<"berserk" | "gear" | null>(null)
-  const { state, challengeBoss, toggleNext, retreatBoss, buy, equip, unequip, seenLoot, dismiss, reset } =
+  const { state, challengeBoss, toggleNext, retreatBoss, travel, buy, equip, unequip, seenLoot, dismiss, reset } =
     useGame()
 
   return (
@@ -28,6 +28,7 @@ export default function App() {
             onChallenge={challengeBoss}
             onToggleNext={toggleNext}
             onRetreat={retreatBoss}
+            onTravel={travel}
           />
         )}
         <BattleStage state={state} compact={panel !== null} />

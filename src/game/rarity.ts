@@ -15,10 +15,34 @@ export const RARITY_LABELS: Record<Rarity, string> = {
 
 type Rng = () => number
 
+/**
+ * Geometric rarity ladder.
+ *
+ * One upgrade chance q per drop. Each success walks grey → green → … until the
+ * highest color unlocked on this floor. That gives P(k) = (1-q) q^k, with the
+ * top color taking the remaining q^max mass.
+ *
+ * q starts ~7% on 1-1 (green is the chase) and saturates toward ~25% in late
+ * chapters so blue/purple/yellow/red appear as a thin tail, not a flood.
+ * Expected first chase piece at on-level farm (~2 drops/min):
+ *   green  ~8 min, blue ~40 min, purple ~3 h, yellow ~8 h, red ~1 day.
+ * Going back a few stages cuts TTK and multiplies drops/min — that's the
+ * reason to farm 1-2 for a green set instead of slogging on 1-4.
+ */
 export function dropLuck(levels: Levels): number {
   const total =
     levels.attack + levels.health + levels.attackSpeed + levels.critChance + levels.critDamage
-  return 1 + Math.max(0, total) * 0.003
+  return Math.min(1.8, 1 + Math.max(0, total) * 0.0025)
+}
+
+export function rarityUpgradeChance(floor: number, luck = 1, boss = false): number {
+  const f = Math.max(1, Math.floor(floor))
+  const growth = 1 - Math.exp(-0.028 * (f - 1))
+  const base = 0.07 + 0.18 * growth
+  const luckSafe = Math.min(1.8, Math.max(1, luck))
+  let q = 1 - (1 - base) ** luckSafe
+  if (boss) q = 1 - (1 - q) ** 1.65
+  return Math.min(boss ? 0.36 : 0.28, q)
 }
 
 export function rarityUnlocked(rarity: Rarity, floor: number): boolean {
@@ -30,14 +54,23 @@ export function rarityUnlockTag(rarity: Rarity): string {
   return `${chapterOf(floor)}-${waveOf(floor)}`
 }
 
+export function highestUnlockedRank(floor: number): number {
+  const safe = Math.max(1, Math.floor(floor))
+  let rank = 0
+  for (let i = 0; i < RARITIES.length; i++) {
+    if (rarityUnlocked(RARITIES[i], safe)) rank = i
+  }
+  return rank
+}
+
 export function rarityChances(
   floor: number,
   boss: boolean,
   luck = 1,
 ): Record<Rarity, number> {
-  const safe = Math.max(1, Math.floor(floor))
-  const luckSafe = Math.max(1, luck)
-  const zero: Record<Rarity, number> = {
+  const q = rarityUpgradeChance(floor, luck, boss)
+  const maxRank = highestUnlockedRank(floor)
+  const chances: Record<Rarity, number> = {
     grey: 0,
     green: 0,
     blue: 0,
@@ -45,37 +78,11 @@ export function rarityChances(
     yellow: 0,
     red: 0,
   }
-
-  let green = rarityUnlocked("green", safe) ? Math.min(0.42, 0.1 + 0.02 * (safe - 1)) : 0
-  let blue = rarityUnlocked("blue", safe) ? Math.min(0.18, 0.005 + 0.0035 * (safe - 11)) : 0
-  let purple = rarityUnlocked("purple", safe) ? Math.min(0.09, 0.0015 + 0.0022 * (safe - 21)) : 0
-  let yellow = rarityUnlocked("yellow", safe)
-    ? Math.min(0.025, (0.0012 + 0.00035 * (safe - 41)) * luckSafe)
-    : 0
-  let red = rarityUnlocked("red", safe)
-    ? Math.min(0.008, (0.00025 + 0.00008 * (safe - 71)) * luckSafe)
-    : 0
-
-  if (boss) {
-    green *= 1.7
-    blue *= 2.2
-    purple *= 2.5
-    yellow *= 3.2
-    red *= 4
+  for (let rank = 0; rank < maxRank; rank++) {
+    chances[RARITIES[rank]] = (1 - q) * q ** rank
   }
-
-  let special = green + blue + purple + yellow + red
-  if (special > 0.92) {
-    const scale = 0.92 / special
-    green *= scale
-    blue *= scale
-    purple *= scale
-    yellow *= scale
-    red *= scale
-    special = 0.92
-  }
-
-  return { ...zero, grey: 1 - special, green, blue, purple, yellow, red }
+  chances[RARITIES[maxRank]] = q ** maxRank
+  return chances
 }
 
 export function pickRarity(floor: number, boss: boolean, luck: number, rng: Rng): Rarity {

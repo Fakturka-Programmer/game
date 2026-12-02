@@ -20,6 +20,7 @@ const LEGACY = ["gnev-kurgana-v3", "gnev-kurgana-v2", "gnev-kurgana-v1"]
 type Persisted = {
   gold: number
   floor: number
+  clearedFloor?: number
   fightingBoss: boolean
   nextBoss: boolean
   enemyKind: BeastKind
@@ -55,6 +56,7 @@ export function writeSave(state: GameState): void {
   const payload: Persisted = {
     gold: state.gold,
     floor: state.floor,
+    clearedFloor: state.clearedFloor,
     fightingBoss: state.fightingBoss,
     nextBoss: state.nextBoss,
     enemyKind: state.enemyKind,
@@ -104,6 +106,7 @@ function stateFromPersisted(data: Persisted): GameState {
   return {
     gold: Math.max(0, data.gold),
     floor,
+    clearedFloor: Math.max(floor, Math.floor(data.clearedFloor ?? floor)),
     fightingBoss: boss,
     nextBoss: data.nextBoss,
     enemyKind: data.enemyKind,
@@ -148,6 +151,7 @@ function asPersisted(value: unknown): Persisted | null {
   return {
     gold,
     floor,
+    clearedFloor: asFinite(data.clearedFloor) ?? undefined,
     fightingBoss: data.fightingBoss === true,
     nextBoss: data.nextBoss === true,
     enemyKind: asBeastKind(data.enemyKind) ?? pickEnemyKind(floor, Math.random),
