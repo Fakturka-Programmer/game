@@ -13,9 +13,6 @@ export type GameState = {
   stage: number
   enemyHp: number
   levels: Levels
-  rage: number
-  berserkUntil: number
-  nextAttackAt: number
   lastHitAt: number
   holdStage: boolean
   kills: number

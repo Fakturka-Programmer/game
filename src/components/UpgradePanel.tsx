@@ -87,7 +87,7 @@ export function UpgradePanel({
       </div>
       <p className="text-xs text-muted-foreground">
         {state.holdStage
-          ? "Берсерк остаётся на этом этапе и фармит золото."
+          ? "Вы остаётесь на этом этапе и фармите золото кликами."
           : "Если босс слишком долгий, держите прошлый этап."}
       </p>
 

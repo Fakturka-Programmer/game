@@ -167,14 +167,6 @@
   animation: dmg-float 700ms ease-out forwards;
 }
 
-@keyframes berserk-pulse {
-  50% { box-shadow: inset 0 0 72px oklch(0.62 0.2 40 / 0.45); }
-}
-
-.berserk-glow {
-  animation: berserk-pulse 0.8s ease-in-out infinite;
-}
-
 .arena {
   touch-action: manipulation;
 }
@@ -182,8 +174,7 @@
 @media (prefers-reduced-motion: reduce) {
   .axe-swing,
   .beast-flinch,
-  .dmg-float,
-  .berserk-glow {
+  .dmg-float {
     animation: none;
   }
 }

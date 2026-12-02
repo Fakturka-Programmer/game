@@ -1,5 +1,5 @@
-import { enemyMaxHp, OFFLINE_MIN_MS } from "./balance.ts"
-import { applyOffline, freshState } from "./reducer.ts"
+import { enemyMaxHp } from "./balance.ts"
+import { freshState } from "./reducer.ts"
 import type { GameState, Levels } from "./types.ts"
 
 const KEY = "gnev-kurgana-v1"
@@ -9,29 +9,22 @@ type Persisted = {
   stage: number
   enemyHp: number
   levels: Levels
-  rage: number
-  berserkUntil: number
-  nextAttackAt: number
   lastHitAt: number
   holdStage: boolean
   kills: number
   savedAt: number
 }
 
-export function readSave(now: number): GameState {
-  if (typeof localStorage === "undefined") return freshState(now)
+export function readSave(): GameState {
+  if (typeof localStorage === "undefined") return freshState()
   try {
     const raw = localStorage.getItem(KEY)
-    if (!raw) return freshState(now)
+    if (!raw) return freshState()
     const persisted = asPersisted(JSON.parse(raw))
-    if (!persisted) return brokenSave(now)
-    const state = stateFromPersisted(persisted)
-    if (now - persisted.savedAt > OFFLINE_MIN_MS) {
-      return applyOffline(state, now - persisted.savedAt, now)
-    }
-    return state
+    if (!persisted) return brokenSave()
+    return stateFromPersisted(persisted)
   } catch {
-    return brokenSave(now)
+    return brokenSave()
   }
 }
 
@@ -42,9 +35,6 @@ export function writeSave(state: GameState): void {
     stage: state.stage,
     enemyHp: state.enemyHp,
     levels: state.levels,
-    rage: state.rage,
-    berserkUntil: state.berserkUntil,
-    nextAttackAt: state.nextAttackAt,
     lastHitAt: state.lastHitAt,
     holdStage: state.holdStage,
     kills: state.kills,
@@ -66,9 +56,9 @@ export function clearSave(): void {
   }
 }
 
-function brokenSave(now: number): GameState {
+function brokenSave(): GameState {
   return {
-    ...freshState(now),
+    ...freshState(),
     notice: "Старое сохранение не открылось. Начали с первого этапа.",
   }
 }
@@ -81,9 +71,6 @@ function stateFromPersisted(data: Persisted): GameState {
     stage,
     enemyHp: Math.min(maxHp, Math.max(1, data.enemyHp)),
     levels: data.levels,
-    rage: Math.max(0, data.rage),
-    berserkUntil: data.berserkUntil,
-    nextAttackAt: data.nextAttackAt,
     lastHitAt: data.lastHitAt,
     holdStage: data.holdStage,
     kills: Math.max(0, Math.floor(data.kills)),
@@ -108,9 +95,6 @@ function asPersisted(value: unknown): Persisted | null {
     stage,
     enemyHp,
     levels,
-    rage: asFinite(data.rage) ?? 0,
-    berserkUntil: asFinite(data.berserkUntil) ?? 0,
-    nextAttackAt: asFinite(data.nextAttackAt) ?? 0,
     lastHitAt: asFinite(data.lastHitAt) ?? 0,
     holdStage: data.holdStage === true,
     kills: asFinite(data.kills) ?? 0,

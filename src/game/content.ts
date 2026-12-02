@@ -2,7 +2,6 @@ import {
   attackDamage,
   critChance,
   critMultiplier,
-  damagePerSecond,
   isBoss,
   UPGRADE_CAPS,
   upgradeCost,
@@ -43,18 +42,6 @@ export function enemyOf(stage: number): { name: string; kind: BeastKind } {
   return BEASTS[(Math.max(1, stage) - 1) % BEASTS.length]
 }
 
-export function offlineNotice(
-  kills: number,
-  gold: number,
-  stageFrom: number,
-  stageTo: number,
-): string | null {
-  if (kills <= 0 || gold <= 0) return null
-  const foes = `${formatGold(kills)} ${ru(kills, "врага", "врага", "врагов")}`
-  const stageBit = stageTo === stageFrom ? "" : ` Этап ${stageFrom} → ${stageTo}.`
-  return `Пока вас не было, берсерк сразил ${foes} и принёс ${formatGold(gold)} золота.${stageBit}`
-}
-
 export const UPGRADES: { id: UpgradeId; name: string; stat: (state: GameState) => string }[] = [
   {
     id: "attack",
@@ -77,10 +64,6 @@ export function upgradeStep(id: UpgradeId): string {
   if (id === "attack") return "+3 к удару"
   if (id === "critChance") return "+1% к шансу"
   return "+15% к урону крита"
-}
-
-export function formatDps(state: GameState): string {
-  return formatDecimal(damagePerSecond(state.levels))
 }
 
 export function nextUpgradeCost(state: GameState, id: UpgradeId): number | null {

@@ -1,13 +1,6 @@
 import type { Levels, UpgradeId } from "./types.ts"
 
-export const BASE_INTERVAL = 780
-export const BERSERK_INTERVAL = 280
-export const BERSERK_MS = 4500
-export const BERSERK_DAMAGE = 2
-export const RAGE_MAX = 8
 export const TAP_COOLDOWN = 140
-export const OFFLINE_CAP_MS = 8 * 60 * 60 * 1000
-export const OFFLINE_MIN_MS = 5000
 
 export const UPGRADE_CAPS: Record<UpgradeId, number> = {
   attack: 200,
@@ -54,8 +47,4 @@ export function averageDamage(levels: Levels): number {
   const chance = critChance(levels.critChance)
   const multiplier = critMultiplier(levels.critDamage)
   return damage * (1 - chance) + damage * multiplier * chance
-}
-
-export function damagePerSecond(levels: Levels): number {
-  return averageDamage(levels) / (BASE_INTERVAL / 1000)
 }

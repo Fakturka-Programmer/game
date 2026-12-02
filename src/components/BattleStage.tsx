@@ -9,14 +9,13 @@ export function BattleStage({ state, onTap }: { state: GameState; onTap: () => v
   const maxHp = enemyMaxHp(state.stage)
   const hpPct = Math.max(0, Math.min(100, (state.enemyHp / maxHp) * 100))
   const hits = Math.max(1, Math.ceil(state.enemyHp / Math.max(1, averageDamage(state.levels))))
-  const berserk = state.berserkUntil > 0
 
   return (
     <button
       type="button"
       onClick={onTap}
       data-testid="arena"
-      className={`arena relative flex h-full min-h-[300px] w-full cursor-pointer flex-col overflow-hidden rounded-2xl bg-[oklch(0.15_0.02_50)] p-4 text-left ring-1 ring-foreground/10 sm:min-h-[340px] ${berserk ? "berserk-glow" : ""} ${boss ? "ring-ember/70" : ""}`}
+      className={`arena relative flex h-full min-h-[300px] w-full cursor-pointer flex-col overflow-hidden rounded-2xl bg-[oklch(0.15_0.02_50)] p-4 text-left ring-1 ring-foreground/10 sm:min-h-[340px] ${boss ? "ring-ember/70" : ""}`}
     >
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,oklch(0.34_0.07_45)_0%,transparent_58%)]" />
       <div className="relative flex items-center justify-between gap-2">
@@ -27,7 +26,7 @@ export function BattleStage({ state, onTap }: { state: GameState; onTap: () => v
       </div>
 
       <div className="relative mt-2 flex flex-1 items-end justify-between">
-        <Berserker swingKey={state.hitSerial} berserk={berserk} />
+        <Berserker swingKey={state.hitSerial} />
         <div className="mb-2 hidden sm:block">
           <Campfire />
         </div>

@@ -1,12 +1,6 @@
 import type { BeastKind } from "../game/content.ts"
 
-export function Berserker({
-  swingKey,
-  berserk,
-}: {
-  swingKey: number
-  berserk: boolean
-}) {
+export function Berserker({ swingKey }: { swingKey: number }) {
   return (
     <svg viewBox="0 0 200 240" className="h-40 w-32 sm:h-56 sm:w-48" aria-hidden="true">
       <ellipse cx="96" cy="226" rx="46" ry="8" fill="#000" opacity="0.35" />
@@ -23,7 +17,7 @@ export function Berserker({
       <path d="M64 74 L52 36 L82 66 Z" fill="#f3eadc" />
       <path d="M128 74 L146 34 L112 66 Z" fill="#f3eadc" />
       <path d="M82 98 h30 l-6 20 H88 Z" fill="#6d4b34" />
-      <circle cx="112" cy="86" r="3.2" fill={berserk ? "#ff6a2c" : "#241910"} />
+      <circle cx="112" cy="86" r="3.2" fill="#241910" />
       <g
         key={swingKey}
         className={swingKey > 0 ? "axe-swing" : undefined}
