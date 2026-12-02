@@ -10,7 +10,8 @@ import { useGame } from "./game/useGame.ts"
 
 export default function App() {
   const [panel, setPanel] = useState<"berserk" | "gear" | null>(null)
-  const { state, tap, buy, dismiss, reset } = useGame(panel !== null)
+  const { state, tap, challengeBoss, toggleNext, retreatBoss, buy, dismiss, reset } =
+    useGame(panel !== null)
 
   return (
     <main className="relative h-dvh w-full overflow-hidden text-foreground">
@@ -23,7 +24,13 @@ export default function App() {
         className="arena absolute inset-0 cursor-pointer"
       />
       <div className="pointer-events-none absolute inset-0 flex flex-col">
-        <Hud state={state} onDismiss={dismiss} />
+        <Hud
+          state={state}
+          onDismiss={dismiss}
+          onChallenge={challengeBoss}
+          onToggleNext={toggleNext}
+          onRetreat={retreatBoss}
+        />
         <BattleStage state={state} />
         <BottomDock onBerserk={() => setPanel("berserk")} onGear={() => setPanel("gear")} />
       </div>

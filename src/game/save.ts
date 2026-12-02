@@ -2,11 +2,13 @@ import { enemyMaxHp, playerMaxHp } from "./balance.ts"
 import { freshState } from "./reducer.ts"
 import type { GameState, Levels } from "./types.ts"
 
-const KEY = "gnev-kurgana-v2"
+const KEY = "gnev-kurgana-v3"
 
 type Persisted = {
   gold: number
   floor: number
+  fightingBoss: boolean
+  nextBoss: boolean
   enemyHp: number
   playerHp: number
   levels: Levels
@@ -34,6 +36,8 @@ export function writeSave(state: GameState): void {
   const payload: Persisted = {
     gold: state.gold,
     floor: state.floor,
+    fightingBoss: state.fightingBoss,
+    nextBoss: state.nextBoss,
     enemyHp: state.enemyHp,
     playerHp: state.playerHp,
     levels: state.levels,
@@ -53,6 +57,7 @@ export function clearSave(): void {
   if (typeof localStorage === "undefined") return
   try {
     localStorage.removeItem(KEY)
+    localStorage.removeItem("gnev-kurgana-v2")
     localStorage.removeItem("gnev-kurgana-v1")
   } catch {
     // Ignore: the next fresh state overwrites whatever is left.
@@ -62,17 +67,20 @@ export function clearSave(): void {
 function brokenSave(): GameState {
   return {
     ...freshState(),
-    notice: "Старое сохранение не открылось. Начали с первого этажа.",
+    notice: "Старое сохранение не открылось. Начали с первого этапа.",
   }
 }
 
 function stateFromPersisted(data: Persisted): GameState {
   const floor = Math.max(1, Math.floor(data.floor))
-  const maxEnemy = enemyMaxHp(floor)
+  const boss = data.fightingBoss
+  const maxEnemy = enemyMaxHp(floor, boss)
   const maxPlayer = playerMaxHp(data.levels.health)
   return {
     gold: Math.max(0, data.gold),
     floor,
+    fightingBoss: boss,
+    nextBoss: data.nextBoss,
     enemyHp: Math.min(maxEnemy, Math.max(1, data.enemyHp)),
     playerHp: Math.min(maxPlayer, Math.max(1, data.playerHp)),
     levels: data.levels,
@@ -108,6 +116,8 @@ function asPersisted(value: unknown): Persisted | null {
   return {
     gold,
     floor,
+    fightingBoss: data.fightingBoss === true,
+    nextBoss: data.nextBoss === true,
     enemyHp,
     playerHp,
     levels,

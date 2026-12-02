@@ -1,11 +1,23 @@
+import { DoorOpen, Skull } from "lucide-react"
 import { playerMaxHp } from "../game/balance.ts"
 import { formatGold } from "../game/content.ts"
-import { floorLabel, isBoss } from "../game/world.ts"
+import { floorLabel } from "../game/world.ts"
 import type { GameState } from "../game/types.ts"
 import { Button } from "@/components/ui/button"
 
-export function Hud({ state, onDismiss }: { state: GameState; onDismiss: () => void }) {
-  const boss = isBoss(state.floor)
+export function Hud({
+  state,
+  onDismiss,
+  onChallenge,
+  onToggleNext,
+  onRetreat,
+}: {
+  state: GameState
+  onDismiss: () => void
+  onChallenge: () => void
+  onToggleNext: () => void
+  onRetreat: () => void
+}) {
   const maxHp = playerMaxHp(state.levels.health)
 
   return (
@@ -15,7 +27,7 @@ export function Hud({ state, onDismiss }: { state: GameState; onDismiss: () => v
           <p className="font-display text-[11px] tracking-[0.2em] text-ember">ГНЕВ КУРГАНА</p>
           <p className="mt-1 flex items-center gap-2 font-display text-lg leading-none text-bone" data-testid="stage">
             {floorLabel(state.floor)}
-            {boss && (
+            {state.fightingBoss && (
               <span className="rounded-full bg-ember px-2 py-0.5 text-[10px] tracking-widest text-black">
                 БОСС
               </span>
@@ -31,6 +43,59 @@ export function Hud({ state, onDismiss }: { state: GameState; onDismiss: () => v
             {formatGold(state.gold)}
           </p>
         </div>
+      </div>
+
+      <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2">
+        {state.fightingBoss ? (
+          <>
+            <Button
+              type="button"
+              variant={state.nextBoss ? "default" : "secondary"}
+              className="h-11 bg-black/70 font-display ring-1 ring-white/15"
+              data-testid="next-boss"
+              aria-pressed={state.nextBoss}
+              onClick={(event) => {
+                event.stopPropagation()
+                onToggleNext()
+              }}
+            >
+              <span
+                className={`mr-1 inline-flex size-4 items-center justify-center rounded-sm border ${state.nextBoss ? "border-background bg-background text-primary" : "border-bone/50"}`}
+                aria-hidden="true"
+              >
+                {state.nextBoss ? "✓" : ""}
+              </span>
+              Следующий
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 bg-black/70 font-display"
+              data-testid="retreat-boss"
+              onClick={(event) => {
+                event.stopPropagation()
+                onRetreat()
+              }}
+            >
+              <DoorOpen />
+              Выход
+            </Button>
+          </>
+        ) : (
+          <Button
+            type="button"
+            variant="default"
+            className="h-11 font-display"
+            data-testid="challenge-boss"
+            onClick={(event) => {
+              event.stopPropagation()
+              onChallenge()
+            }}
+          >
+            <Skull />
+            БОСС
+          </Button>
+        )}
       </div>
 
       {state.notice && (

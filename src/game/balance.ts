@@ -1,4 +1,3 @@
-import { isBoss } from "./world.ts"
 import type { Levels, UpgradeId } from "./types.ts"
 
 export const TAP_COOLDOWN = 140
@@ -26,28 +25,28 @@ export function critMultiplier(level: number): number {
   return 1.5 + level * 0.15
 }
 
-export function enemyMaxHp(floor: number): number {
+export function enemyMaxHp(floor: number, boss: boolean): number {
   const safe = Math.max(1, floor)
   const base = Math.round(40 * 1.18 ** (safe - 1))
-  return isBoss(safe) ? Math.round(base * 3.4) : base
+  return boss ? Math.round(base * 3.4) : base
 }
 
-export function goldReward(floor: number): number {
+export function goldReward(floor: number, boss: boolean): number {
   const safe = Math.max(1, floor)
   const base = 8 + (safe - 1) * 3
-  return isBoss(safe) ? base * 5 : base
+  return boss ? base * 5 : base
 }
 
-export function enemyDamage(floor: number): number {
+export function enemyDamage(floor: number, boss: boolean): number {
   const safe = Math.max(1, floor)
   const raw = 4 * 1.105 ** (safe - 1)
-  return Math.max(1, Math.round(raw * (isBoss(safe) ? 1.7 : 1)))
+  return Math.max(1, Math.round(raw * (boss ? 1.7 : 1)))
 }
 
-export function enemyInterval(floor: number): number {
+export function enemyInterval(floor: number, boss: boolean): number {
   const safe = Math.max(1, floor)
   const ms = Math.max(480, 1000 * 0.97 ** (safe - 1))
-  return Math.round(isBoss(safe) ? ms * 0.72 : ms)
+  return Math.round(boss ? ms * 0.72 : ms)
 }
 
 export function upgradeCost(id: UpgradeId, level: number): number {

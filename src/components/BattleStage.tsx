@@ -4,8 +4,8 @@ import type { GameState } from "../game/types.ts"
 import { Beast, Berserker } from "./figures.tsx"
 
 export function BattleStage({ state }: { state: GameState }) {
-  const enemy = enemyOf(state.floor)
-  const maxEnemy = enemyMaxHp(state.floor)
+  const enemy = enemyOf(state.floor, state.fightingBoss)
+  const maxEnemy = enemyMaxHp(state.floor, state.fightingBoss)
   const maxPlayer = playerMaxHp(state.levels.health)
   const enemyPct = Math.max(0, Math.min(100, (state.enemyHp / maxEnemy) * 100))
   const playerPct = Math.max(0, Math.min(100, (state.playerHp / maxPlayer) * 100))
@@ -55,7 +55,7 @@ export function BattleStage({ state }: { state: GameState }) {
               />
             </div>
           </div>
-          <Beast kind={enemy.kind} flinchKey={state.hitSerial} />
+          <Beast kind={enemy.kind} flinchKey={state.hitSerial} boss={enemy.boss} />
         </div>
       </div>
     </div>

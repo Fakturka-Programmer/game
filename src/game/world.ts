@@ -12,10 +12,6 @@ export function biomeOf(floor: number): Biome {
   return chapterOf(floor) % 2 === 1 ? "forest" : "desert"
 }
 
-export function isBoss(floor: number): boolean {
-  return waveOf(floor) === 10
-}
-
 export function biomeName(biome: Biome): string {
   return biome === "forest" ? "Первобытные леса" : "Выжженные пески"
 }
@@ -36,15 +32,14 @@ const DESERT: { name: string; kind: BeastKind }[] = [
   { name: "Ящер барханов", kind: "lizard" },
 ]
 
-export function enemyOf(floor: number): { name: string; kind: BeastKind; boss: boolean } {
+export function enemyOf(
+  floor: number,
+  fightingBoss: boolean,
+): { name: string; kind: BeastKind; boss: boolean } {
   const wave = waveOf(floor)
   const biome = biomeOf(floor)
-  if (wave === 10) {
-    return biome === "forest"
-      ? { name: "Хозяин чащи", kind: "forestBoss", boss: true }
-      : { name: "Царь дюн", kind: "desertBoss", boss: true }
-  }
   const pack = biome === "forest" ? FOREST : DESERT
   const entry = pack[(wave - 1) % pack.length]
-  return { ...entry, boss: false }
+  if (!fightingBoss) return { ...entry, boss: false }
+  return { name: `Босс · ${entry.name}`, kind: entry.kind, boss: true }
 }

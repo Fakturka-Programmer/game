@@ -45,13 +45,21 @@ export function Berserker({
   )
 }
 
-export function Beast({ kind, flinchKey }: { kind: BeastKind; flinchKey: number }) {
-  const boss = kind === "forestBoss" || kind === "desertBoss"
+export function Beast({
+  kind,
+  flinchKey,
+  boss = false,
+}: {
+  kind: BeastKind
+  flinchKey: number
+  boss?: boolean
+}) {
+  const huge = boss || kind === "forestBoss" || kind === "desertBoss"
   return (
     <div key={flinchKey} className={flinchKey > 0 ? "beast-flinch" : undefined}>
       <svg
         viewBox="0 0 240 220"
-        className={boss ? "h-56 w-60 sm:h-80 sm:w-80" : "h-40 w-44 sm:h-52 sm:w-56"}
+        className={huge ? "h-56 w-60 sm:h-80 sm:w-80" : "h-40 w-44 sm:h-52 sm:w-56"}
         aria-hidden="true"
       >
         <ellipse cx="130" cy="204" rx={boss ? 78 : 52} ry="9" fill="#000" opacity="0.4" />

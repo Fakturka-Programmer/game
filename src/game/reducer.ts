@@ -11,12 +11,14 @@ import {
   UPGRADE_CAPS,
   upgradeCost,
 } from "./balance.ts"
-import { isBoss } from "./world.ts"
 import type { GameState, UpgradeId } from "./types.ts"
 
 export type Action =
   | { type: "tap"; now: number }
   | { type: "enemy-hit"; now: number }
+  | { type: "challenge-boss"; now: number }
+  | { type: "toggle-next" }
+  | { type: "retreat-boss"; now: number }
   | { type: "buy"; id: UpgradeId }
   | { type: "dismiss" }
   | { type: "reset" }
@@ -27,7 +29,9 @@ export function freshState(): GameState {
   return {
     gold: 0,
     floor: 1,
-    enemyHp: enemyMaxHp(1),
+    fightingBoss: false,
+    nextBoss: false,
+    enemyHp: enemyMaxHp(1, false),
     playerHp: playerMaxHp(0),
     levels: { attack: 0, health: 0, critChance: 0, critDamage: 0 },
     lastHitAt: 0,
@@ -47,6 +51,13 @@ export function reduce(state: GameState, action: Action, rng: Rng = Math.random)
       return strike(state, action.now, rng)
     case "enemy-hit":
       return enemyStrike(state, action.now)
+    case "challenge-boss":
+      return challengeBoss(state, action.now)
+    case "toggle-next":
+      if (!state.fightingBoss) return state
+      return { ...state, nextBoss: !state.nextBoss }
+    case "retreat-boss":
+      return retreatBoss(state, action.now)
     case "buy":
       return buy(state, action.id)
     case "dismiss":
@@ -73,29 +84,34 @@ function buy(state: GameState, id: UpgradeId): GameState {
   return { ...state, gold: state.gold - cost, levels, playerHp }
 }
 
-function spawnFloor(state: GameState, floor: number, now: number, extra: Partial<GameState> = {}): GameState {
+function spawn(
+  state: GameState,
+  floor: number,
+  fightingBoss: boolean,
+  now: number,
+  extra: Partial<GameState> = {},
+): GameState {
   const maxHp = playerMaxHp(state.levels.health)
   return {
     ...state,
     ...extra,
     floor,
-    enemyHp: enemyMaxHp(floor),
-    nextEnemyHitAt: now + enemyInterval(floor),
+    fightingBoss,
+    enemyHp: enemyMaxHp(floor, fightingBoss),
+    nextEnemyHitAt: now + enemyInterval(floor, fightingBoss),
     floats: [],
-    playerHp: extra.playerHp ?? Math.min(state.playerHp, maxHp),
+    playerHp: extra.playerHp ?? maxHp,
   }
 }
 
-function knockBack(state: GameState, now: number): GameState {
-  const floor = Math.max(1, state.floor - 1)
-  const maxHp = playerMaxHp(state.levels.health)
-  const same = floor === state.floor
-  return spawnFloor(state, floor, now, {
-    playerHp: maxHp,
-    notice: same
-      ? "Вас сбили. Этаж начинается заново."
-      : `Вас сбили. Возврат на ${floor}-й этаж.`,
-  })
+function challengeBoss(state: GameState, now: number): GameState {
+  if (state.fightingBoss) return state
+  return spawn(state, state.floor, true, now)
+}
+
+function retreatBoss(state: GameState, now: number): GameState {
+  if (!state.fightingBoss) return state
+  return spawn(state, state.floor, false, now, { notice: null })
 }
 
 function strike(state: GameState, now: number, rng: Rng): GameState {
@@ -114,32 +130,42 @@ function strike(state: GameState, now: number, rng: Rng): GameState {
   }
   if (struck.enemyHp > 0) return struck
 
-  const killedBoss = isBoss(state.floor)
+  const gold = state.gold + goldReward(state.floor, state.fightingBoss)
+  const kills = state.kills + 1
+  if (!state.fightingBoss) {
+    return spawn(struck, state.floor, false, now, { gold, kills, notice: null })
+  }
+
   const floor = state.floor + 1
-  const healed = killedBoss ? playerMaxHp(state.levels.health) : struck.playerHp
-  return spawnFloor(struck, floor, now, {
-    gold: state.gold + goldReward(state.floor),
-    kills: state.kills + 1,
-    playerHp: healed,
-    notice: killedBoss ? "Босс пал. Дальше — новая земля." : null,
-  })
+  if (state.nextBoss) {
+    return spawn(struck, floor, true, now, { gold, kills, notice: null })
+  }
+  return spawn(struck, floor, false, now, { gold, kills, notice: null })
 }
 
 function enemyStrike(state: GameState, now: number): GameState {
   if (state.nextEnemyHitAt === 0) {
-    return { ...state, nextEnemyHitAt: now + enemyInterval(state.floor) }
+    return {
+      ...state,
+      nextEnemyHitAt: now + enemyInterval(state.floor, state.fightingBoss),
+    }
   }
   if (now < state.nextEnemyHitAt) return state
-  const amount = enemyDamage(state.floor)
+  const amount = enemyDamage(state.floor, state.fightingBoss)
   const playerHp = state.playerHp - amount
   const nextSerial = state.hurtSerial + 1
   const hit: GameState = {
     ...state,
     playerHp,
     hurtSerial: nextSerial,
-    nextEnemyHitAt: now + enemyInterval(state.floor),
+    nextEnemyHitAt: now + enemyInterval(state.floor, state.fightingBoss),
     floats: [...state.floats, { id: nextSerial + 10_000, amount, crit: false, onto: "player" as const }].slice(-6),
   }
   if (playerHp > 0) return hit
-  return knockBack(hit, now)
+  return spawn(hit, state.floor, false, now, {
+    playerHp: playerMaxHp(state.levels.health),
+    notice: state.fightingBoss
+      ? "Босс вас сбил. Снова фарм этого этапа."
+      : "Вас сбили. Этап начинается заново.",
+  })
 }

@@ -41,6 +41,9 @@ export function useGame(paused: boolean) {
   return {
     state,
     tap: () => dispatch({ type: "tap", now: Date.now() }),
+    challengeBoss: () => dispatch({ type: "challenge-boss", now: Date.now() }),
+    toggleNext: () => dispatch({ type: "toggle-next" }),
+    retreatBoss: () => dispatch({ type: "retreat-boss", now: Date.now() }),
     buy: (id: UpgradeId) => dispatch({ type: "buy", id }),
     dismiss: () => dispatch({ type: "dismiss" }),
     reset: () => {

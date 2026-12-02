@@ -24,6 +24,8 @@ export type FloatText = {
 export type GameState = {
   gold: number
   floor: number
+  fightingBoss: boolean
+  nextBoss: boolean
   enemyHp: number
   playerHp: number
   levels: Levels
