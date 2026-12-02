@@ -1,0 +1,98 @@
+import { itemCompareView, itemStatLines, itemSubtitle, wornSlotLabel } from "../game/content.ts"
+import type { Equipped, Item } from "../game/types.ts"
+
+export function ItemCompare({
+  item,
+  equipped,
+  compact = false,
+}: {
+  item: Item
+  equipped: Equipped
+  compact?: boolean
+}) {
+  const view = itemCompareView(item, equipped)
+  const vs = wornSlotLabel(view.slot, view.worn)
+
+  return (
+    <div className={compact ? "space-y-1.5" : "space-y-2"}>
+      <p className={`text-[11px] ${verdictInk(view.verdict)}`}>{vs}</p>
+      {view.lines.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Те же параметры, что на вас.</p>
+      ) : (
+        <ul className="grid gap-1">
+          {view.lines.map((line) => (
+            <li
+              key={line.key}
+              data-testid={`compare-${line.key}`}
+              className={`flex items-baseline justify-between gap-3 font-display tabular-nums ${
+                compact ? "text-sm" : "text-base"
+              } ${line.delta > 0 ? "stat-up" : "stat-down"}`}
+            >
+              <span className="font-sans text-[11px] uppercase tracking-wide opacity-80">{line.label}</span>
+              <span className="font-bold">{line.text}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!compact && (
+        <p className="text-[11px] text-muted-foreground">
+          На вещи:{" "}
+          {itemStatLines(item)
+            .map((line) => `${line.label} ${line.text}`)
+            .join(" · ") || "без бонусов"}
+        </p>
+      )}
+    </div>
+  )
+}
+
+export function CompareBadge({ item, equipped }: { item: Item; equipped: Equipped }) {
+  const view = itemCompareView(item, equipped)
+  if (view.verdict === "even") return null
+  const up = view.verdict === "up"
+  return (
+    <span
+      data-testid={`verdict-${item.id}`}
+      className={`compare-badge ${up ? "compare-badge-up" : "compare-badge-down"}`}
+      aria-hidden="true"
+    >
+      {up ? "↑" : "↓"}
+    </span>
+  )
+}
+
+export function CompareTooltip({
+  item,
+  equipped,
+  x,
+  y,
+  placeAbove,
+}: {
+  item: Item
+  equipped: Equipped
+  x: number
+  y: number
+  placeAbove: boolean
+}) {
+  return (
+    <div
+      data-testid="item-compare-tip"
+      className="item-tip pointer-events-none"
+      style={{
+        left: x,
+        top: y,
+        transform: placeAbove ? "translate(-50%, -100%)" : "translate(-50%, 0)",
+      }}
+    >
+      <p className="font-display text-sm text-bone">{item.name}</p>
+      <p className="mb-2 text-[11px] text-muted-foreground">{itemSubtitle(item)}</p>
+      <ItemCompare item={item} equipped={equipped} compact />
+    </div>
+  )
+}
+
+function verdictInk(verdict: "up" | "down" | "even"): string {
+  if (verdict === "up") return "stat-up"
+  if (verdict === "down") return "stat-down"
+  return "text-muted-foreground"
+}

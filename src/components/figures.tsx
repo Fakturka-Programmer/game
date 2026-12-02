@@ -4,16 +4,24 @@ export function Berserker({
   swingKey,
   hurtKey,
   large = false,
+  compact = false,
 }: {
   swingKey: number
   hurtKey?: number
   large?: boolean
+  compact?: boolean
 }) {
   return (
     <div key={hurtKey} className={hurtKey && hurtKey > 0 ? "player-flinch" : undefined}>
       <svg
         viewBox="0 0 200 240"
-        className={large ? "h-56 w-48 sm:h-72 sm:w-60" : "h-44 w-36 sm:h-56 sm:w-48"}
+        className={
+          large
+            ? "h-56 w-48 sm:h-72 sm:w-60"
+            : compact
+              ? "h-28 w-24 sm:h-32 sm:w-28"
+              : "h-44 w-36 sm:h-56 sm:w-48"
+        }
         aria-hidden="true"
       >
         <ellipse cx="96" cy="226" rx="46" ry="8" fill="#000" opacity="0.4" />
@@ -49,17 +57,27 @@ export function Beast({
   kind,
   flinchKey,
   boss = false,
+  compact = false,
 }: {
   kind: BeastKind
   flinchKey: number
   boss?: boolean
+  compact?: boolean
 }) {
   const huge = boss || kind === "forestBoss" || kind === "desertBoss"
   return (
     <div key={flinchKey} className={flinchKey > 0 ? "beast-flinch" : undefined}>
       <svg
         viewBox="0 0 240 220"
-        className={huge ? "h-56 w-60 sm:h-80 sm:w-80" : "h-40 w-44 sm:h-52 sm:w-56"}
+        className={
+          huge
+            ? compact
+              ? "h-32 w-36"
+              : "h-56 w-60 sm:h-80 sm:w-80"
+            : compact
+              ? "h-24 w-28 sm:h-28 sm:w-32"
+              : "h-40 w-44 sm:h-52 sm:w-56"
+        }
         aria-hidden="true"
       >
         <ellipse cx="130" cy="204" rx={boss ? 78 : 52} ry="9" fill="#000" opacity="0.4" />

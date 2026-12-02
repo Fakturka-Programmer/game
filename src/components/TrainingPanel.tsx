@@ -1,8 +1,9 @@
-import { Gauge, Heart, Sparkles, Swords, X, Zap } from "lucide-react"
+import { Gauge, Heart, Sparkles, Swords, Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { formatGold, nextUpgradeCost, UPGRADES } from "../game/content.ts"
 import { UPGRADE_CAPS } from "../game/balance.ts"
 import type { GameState, UpgradeId } from "../game/types.ts"
+import { LiveSheet } from "./LiveSheet.tsx"
 import { Berserker } from "./figures.tsx"
 
 const ICONS: Record<UpgradeId, typeof Swords> = {
@@ -25,21 +26,16 @@ export function TrainingPanel({
   onReset: () => void
 }) {
   return (
-    <div className="absolute inset-0 z-40 flex flex-col bg-[#140e0c]">
-      <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-        <h2 className="font-display text-lg text-bone">Берсерк</h2>
-        <div className="flex items-center gap-3">
-          <span className="font-display text-gold tabular-nums">{formatGold(state.gold)}</span>
-          <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Закрыть">
-            <X />
-          </Button>
-        </div>
-      </div>
-
-      <div className="grid min-h-0 flex-1 gap-4 overflow-auto p-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <div className="flex flex-col items-center justify-center">
+    <LiveSheet
+      title="Берсерк"
+      extra={<span className="font-display text-gold tabular-nums">{formatGold(state.gold)}</span>}
+      state={state}
+      onClose={onClose}
+    >
+      <div className="grid min-h-0 flex-1 gap-4 p-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <div className="hidden flex-col items-center justify-center lg:flex">
           <p className="mb-2 font-display text-sm text-muted-foreground">Тренировка берсерка</p>
-          <Berserker swingKey={0} large />
+          <Berserker swingKey={state.hitSerial} hurtKey={state.hurtSerial} large />
         </div>
 
         <div className="flex flex-col gap-2">
@@ -87,6 +83,6 @@ export function TrainingPanel({
           </Button>
         </div>
       </div>
-    </div>
+    </LiveSheet>
   )
 }

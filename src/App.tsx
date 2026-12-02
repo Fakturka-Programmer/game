@@ -12,30 +12,36 @@ import { useGame } from "./game/useGame.ts"
 export default function App() {
   const [panel, setPanel] = useState<"berserk" | "gear" | null>(null)
   const { state, challengeBoss, toggleNext, retreatBoss, buy, equip, unequip, seenLoot, dismiss, reset } =
-    useGame(panel !== null)
+    useGame()
 
   return (
     <main className="relative h-dvh w-full overflow-hidden text-foreground">
       <BiomeBackdrop biome={biomeOf(state.floor)} />
       <div data-testid="arena" className="arena pointer-events-none absolute inset-0" />
-      <div className="pointer-events-none absolute inset-0 flex flex-col">
-        <Hud
-          state={state}
-          onDismiss={dismiss}
-          onChallenge={challengeBoss}
-          onToggleNext={toggleNext}
-          onRetreat={retreatBoss}
-        />
-        <BattleStage state={state} />
-        <LootToasts state={state} />
-        <BottomDock
-          unseenLoot={state.unseenLoot}
-          onBerserk={() => setPanel("berserk")}
-          onGear={() => {
-            seenLoot()
-            setPanel("gear")
-          }}
-        />
+      <div
+        className={`pointer-events-none absolute inset-x-0 top-0 flex flex-col ${panel ? "h-[28vh]" : "inset-0"}`}
+      >
+        {!panel && (
+          <Hud
+            state={state}
+            onDismiss={dismiss}
+            onChallenge={challengeBoss}
+            onToggleNext={toggleNext}
+            onRetreat={retreatBoss}
+          />
+        )}
+        <BattleStage state={state} compact={panel !== null} />
+        {!panel && <LootToasts state={state} />}
+        {!panel && (
+          <BottomDock
+            unseenLoot={state.unseenLoot}
+            onBerserk={() => setPanel("berserk")}
+            onGear={() => {
+              seenLoot()
+              setPanel("gear")
+            }}
+          />
+        )}
       </div>
       {panel === "berserk" && (
         <TrainingPanel

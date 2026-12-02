@@ -4,7 +4,7 @@ import { describeEnemy } from "../game/world.ts"
 import type { GameState } from "../game/types.ts"
 import { Beast, Berserker } from "./figures.tsx"
 
-export function BattleStage({ state }: { state: GameState }) {
+export function BattleStage({ state, compact = false }: { state: GameState; compact?: boolean }) {
   const enemy = describeEnemy(state.enemyKind, state.fightingBoss)
   const maxEnemy = enemyMaxHp(state.floor, state.fightingBoss)
   const maxPlayer = playerCombat(state).maxHp
@@ -14,8 +14,12 @@ export function BattleStage({ state }: { state: GameState }) {
   const playerHits = state.floats.filter((hit) => hit.onto === "player")
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col justify-end pb-[18vh] sm:pb-[16vh]">
-      <div className="relative mx-auto flex w-full max-w-3xl items-end justify-center gap-6 px-2 sm:gap-16">
+    <div
+      className={`relative flex min-h-0 flex-1 flex-col justify-end ${compact ? "pb-1" : "pb-[18vh] sm:pb-[16vh]"}`}
+    >
+      <div
+        className={`relative mx-auto flex w-full max-w-3xl items-end justify-center px-2 ${compact ? "gap-4 sm:gap-8" : "gap-6 sm:gap-16"}`}
+      >
         <div className="relative flex flex-col items-center">
           {playerHits.map((hit, index) => (
             <span
@@ -31,7 +35,7 @@ export function BattleStage({ state }: { state: GameState }) {
               <div className="h-full bg-[oklch(0.72_0.17_145)]" style={{ width: `${playerPct}%` }} />
             </div>
           </div>
-          <Berserker swingKey={state.hitSerial} hurtKey={state.hurtSerial} />
+          <Berserker swingKey={state.hitSerial} hurtKey={state.hurtSerial} compact={compact} />
         </div>
 
         <div className="relative flex flex-col items-center">
@@ -56,7 +60,7 @@ export function BattleStage({ state }: { state: GameState }) {
               />
             </div>
           </div>
-          <Beast kind={enemy.kind} flinchKey={state.hitSerial} boss={enemy.boss} />
+          <Beast kind={enemy.kind} flinchKey={state.hitSerial} boss={enemy.boss} compact={compact} />
         </div>
       </div>
     </div>
