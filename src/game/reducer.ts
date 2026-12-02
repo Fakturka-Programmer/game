@@ -1,18 +1,28 @@
 import {
-  attackDamage,
-  critChance,
-  critMultiplier,
+  TAP_COOLDOWN,
+  UPGRADE_CAPS,
+  BOSS_SECOND_DROP_CHANCE,
+  INVENTORY_CAP,
+  dropChance,
   enemyDamage,
   enemyInterval,
   enemyMaxHp,
   goldReward,
+  incomingDamage,
   playerMaxHp,
-  TAP_COOLDOWN,
-  UPGRADE_CAPS,
   upgradeCost,
 } from "./balance.ts"
+import {
+  createItem,
+  emptyEquipped,
+  gearTotals,
+  pickGearSlot,
+  pickRarity,
+  targetSlot,
+} from "./items.ts"
+import { playerCombat } from "./stats.ts"
 import { pickEnemyKind } from "./world.ts"
-import type { GameState, UpgradeId } from "./types.ts"
+import type { EquipSlot, GameState, Item, UpgradeId } from "./types.ts"
 
 export type Action =
   | { type: "tap"; now: number }
@@ -21,6 +31,9 @@ export type Action =
   | { type: "toggle-next" }
   | { type: "retreat-boss"; now: number }
   | { type: "buy"; id: UpgradeId }
+  | { type: "equip"; id: number }
+  | { type: "unequip"; slot: EquipSlot }
+  | { type: "seen-loot" }
   | { type: "dismiss" }
   | { type: "reset" }
 
@@ -43,6 +56,11 @@ export function freshState(rng: Rng = Math.random): GameState {
     hurtSerial: 0,
     floats: [],
     notice: null,
+    equipped: emptyEquipped(),
+    inventory: [],
+    itemSerial: 1,
+    lootToasts: [],
+    unseenLoot: 0,
   }
 }
 
@@ -62,6 +80,13 @@ export function reduce(state: GameState, action: Action, rng: Rng = Math.random)
       return retreatBoss(state, action.now, rng)
     case "buy":
       return buy(state, action.id)
+    case "equip":
+      return equipItem(state, action.id)
+    case "unequip":
+      return unequipSlot(state, action.slot)
+    case "seen-loot":
+      if (state.unseenLoot === 0) return state
+      return { ...state, unseenLoot: 0 }
     case "dismiss":
       if (state.notice === null) return state
       return { ...state, notice: null }
@@ -81,7 +106,8 @@ function buy(state: GameState, id: UpgradeId): GameState {
   let playerHp = state.playerHp
   if (id === "health") {
     const gained = playerMaxHp(level + 1) - playerMaxHp(level)
-    playerHp = Math.min(playerMaxHp(level + 1), playerHp + gained)
+    const maxHp = playerCombat({ ...state, levels }).maxHp
+    playerHp = Math.min(maxHp, playerHp + gained)
   }
   return { ...state, gold: state.gold - cost, levels, playerHp }
 }
@@ -94,7 +120,7 @@ function spawn(
   rng: Rng,
   extra: Partial<GameState> = {},
 ): GameState {
-  const maxHp = playerMaxHp(state.levels.health)
+  const combat = playerCombat({ ...state, ...extra })
   const exclude = extra.enemyKind ? undefined : state.enemyKind
   const enemyKind = extra.enemyKind ?? pickEnemyKind(floor, rng, exclude)
   return {
@@ -106,7 +132,7 @@ function spawn(
     enemyHp: enemyMaxHp(floor, fightingBoss),
     nextEnemyHitAt: now + enemyInterval(floor, fightingBoss),
     floats: [],
-    playerHp: extra.playerHp ?? maxHp,
+    playerHp: extra.playerHp ?? combat.maxHp,
   }
 }
 
@@ -121,10 +147,9 @@ function retreatBoss(state: GameState, now: number, rng: Rng): GameState {
 }
 
 function strike(state: GameState, now: number, rng: Rng): GameState {
-  const crit = rng() < critChance(state.levels.critChance)
-  const raw =
-    attackDamage(state.levels.attack) *
-    (crit ? critMultiplier(state.levels.critDamage) : 1)
+  const combat = playerCombat(state)
+  const crit = rng() < combat.critChance
+  const raw = combat.attack * (crit ? combat.critMultiplier : 1)
   const amount = Math.max(1, Math.round(raw))
   const nextSerial = state.hitSerial + 1
   const struck: GameState = {
@@ -136,17 +161,69 @@ function strike(state: GameState, now: number, rng: Rng): GameState {
   }
   if (struck.enemyHp > 0) return struck
 
+  const drops = collectDrops(state, rng)
   const gold = state.gold + goldReward(state.floor, state.fightingBoss)
   const kills = state.kills + 1
+  const extra: Partial<GameState> = {
+    gold,
+    kills,
+    notice: null,
+    inventory: drops.inventory,
+    itemSerial: drops.itemSerial,
+    lootToasts: drops.lootToasts,
+    unseenLoot: drops.unseenLoot,
+  }
   if (!state.fightingBoss) {
-    return spawn(struck, state.floor, false, now, rng, { gold, kills, notice: null })
+    return spawn(struck, state.floor, false, now, rng, extra)
   }
 
   const floor = state.floor + 1
   if (state.nextBoss) {
-    return spawn(struck, floor, true, now, rng, { gold, kills, notice: null })
+    return spawn(struck, floor, true, now, rng, extra)
   }
-  return spawn(struck, floor, false, now, rng, { gold, kills, notice: null })
+  return spawn(struck, floor, false, now, rng, extra)
+}
+
+function collectDrops(state: GameState, rng: Rng): Pick<
+  GameState,
+  "inventory" | "itemSerial" | "lootToasts" | "unseenLoot"
+> {
+  const rolled: Item[] = []
+  let serial = state.itemSerial
+
+  const rollOne = () => {
+    const item = createItem(
+      serial,
+      pickGearSlot(rng),
+      state.floor,
+      pickRarity(state.fightingBoss, rng),
+      rng,
+    )
+    serial += 1
+    rolled.push(item)
+  }
+
+  if (state.fightingBoss) {
+    rollOne()
+    if (rng() < BOSS_SECOND_DROP_CHANCE) rollOne()
+  } else if (rng() < dropChance(false)) {
+    rollOne()
+  }
+
+  let inventory = state.inventory
+  const kept: Item[] = []
+  for (const item of rolled) {
+    if (inventory.length >= INVENTORY_CAP) continue
+    inventory = [...inventory, item]
+    kept.push(item)
+  }
+  const toasts = kept.map((item) => ({ id: item.id, item, droppedAt: Date.now() }))
+  return {
+    inventory,
+    itemSerial: serial,
+    lootToasts: [...state.lootToasts, ...toasts].slice(-4),
+    unseenLoot: state.unseenLoot + kept.length,
+  }
 }
 
 function enemyStrike(state: GameState, now: number, rng: Rng): GameState {
@@ -157,7 +234,8 @@ function enemyStrike(state: GameState, now: number, rng: Rng): GameState {
     }
   }
   if (now < state.nextEnemyHitAt) return state
-  const amount = enemyDamage(state.floor, state.fightingBoss)
+  const combat = playerCombat(state)
+  const amount = incomingDamage(enemyDamage(state.floor, state.fightingBoss), combat.armor)
   const playerHp = state.playerHp - amount
   const nextSerial = state.hurtSerial + 1
   const hit: GameState = {
@@ -165,13 +243,45 @@ function enemyStrike(state: GameState, now: number, rng: Rng): GameState {
     playerHp,
     hurtSerial: nextSerial,
     nextEnemyHitAt: now + enemyInterval(state.floor, state.fightingBoss),
-    floats: [...state.floats, { id: nextSerial + 10_000, amount, crit: false, onto: "player" as const }].slice(-6),
+    floats: [...state.floats, { id: nextSerial + 10_000, amount, crit: false, onto: "player" as const }].slice(
+      -6,
+    ),
   }
   if (playerHp > 0) return hit
   return spawn(hit, state.floor, false, now, rng, {
-    playerHp: playerMaxHp(state.levels.health),
+    playerHp: combat.maxHp,
     notice: state.fightingBoss
       ? "Босс вас сбил. Снова фарм этого этапа."
       : "Вас сбили. Этап начинается заново.",
   })
+}
+
+function equipItem(state: GameState, id: number): GameState {
+  const index = state.inventory.findIndex((item) => item.id === id)
+  if (index < 0) return state
+  const item = state.inventory[index]
+  const slot = targetSlot(item, state.equipped)
+  const swapped = state.equipped[slot]
+  const inventory = state.inventory.filter((entry) => entry.id !== id)
+  if (swapped) inventory.push(swapped)
+  const equipped = { ...state.equipped, [slot]: item }
+  return applyHpDelta(state, { equipped, inventory })
+}
+
+function unequipSlot(state: GameState, slot: EquipSlot): GameState {
+  const item = state.equipped[slot]
+  if (!item) return state
+  if (state.inventory.length >= INVENTORY_CAP) {
+    return { ...state, notice: "Сумка полна. Выбросьте вещь, чтобы снять эту." }
+  }
+  const equipped = { ...state.equipped, [slot]: null }
+  return applyHpDelta(state, { equipped, inventory: [...state.inventory, item] })
+}
+
+function applyHpDelta(state: GameState, patch: Pick<GameState, "equipped" | "inventory">): GameState {
+  const before = gearTotals(state.equipped).hp
+  const after = gearTotals(patch.equipped).hp
+  const maxHp = playerCombat({ ...state, equipped: patch.equipped }).maxHp
+  const playerHp = Math.max(1, Math.min(maxHp, state.playerHp + (after - before)))
+  return { ...state, ...patch, playerHp }
 }

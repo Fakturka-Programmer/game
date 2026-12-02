@@ -1,6 +1,6 @@
 import { DoorOpen, Skull } from "lucide-react"
-import { playerMaxHp } from "../game/balance.ts"
 import { formatGold } from "../game/content.ts"
+import { playerCombat } from "../game/stats.ts"
 import { floorLabel } from "../game/world.ts"
 import type { GameState } from "../game/types.ts"
 import { Button } from "@/components/ui/button"
@@ -18,7 +18,7 @@ export function Hud({
   onToggleNext: () => void
   onRetreat: () => void
 }) {
-  const maxHp = playerMaxHp(state.levels.health)
+  const maxHp = playerCombat(state).maxHp
 
   return (
     <header className="pointer-events-none relative z-20 flex flex-col gap-3 p-3 sm:p-4">

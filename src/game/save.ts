@@ -1,9 +1,21 @@
-import { enemyMaxHp, playerMaxHp } from "./balance.ts"
+import { enemyMaxHp } from "./balance.ts"
+import { emptyEquipped, GEAR_SLOTS } from "./items.ts"
 import { pickEnemyKind } from "./world.ts"
 import { freshState } from "./reducer.ts"
-import type { BeastKind, GameState, Levels } from "./types.ts"
+import { playerCombat } from "./stats.ts"
+import type {
+  BeastKind,
+  EquipSlot,
+  Equipped,
+  GearSlot,
+  GameState,
+  Item,
+  Levels,
+  Rarity,
+} from "./types.ts"
 
-const KEY = "gnev-kurgana-v3"
+const KEY = "gnev-kurgana-v4"
+const LEGACY = ["gnev-kurgana-v3", "gnev-kurgana-v2", "gnev-kurgana-v1"]
 
 type Persisted = {
   gold: number
@@ -17,13 +29,17 @@ type Persisted = {
   lastHitAt: number
   nextEnemyHitAt: number
   kills: number
+  equipped: Equipped
+  inventory: Item[]
+  itemSerial: number
+  unseenLoot: number
   savedAt: number
 }
 
 export function readSave(): GameState {
   if (typeof localStorage === "undefined") return freshState()
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = localStorage.getItem(KEY) ?? LEGACY.map((key) => localStorage.getItem(key)).find(Boolean)
     if (!raw) return freshState()
     const persisted = asPersisted(JSON.parse(raw))
     if (!persisted) return brokenSave()
@@ -47,6 +63,10 @@ export function writeSave(state: GameState): void {
     lastHitAt: state.lastHitAt,
     nextEnemyHitAt: state.nextEnemyHitAt,
     kills: state.kills,
+    equipped: state.equipped,
+    inventory: state.inventory,
+    itemSerial: state.itemSerial,
+    unseenLoot: state.unseenLoot,
     savedAt: Date.now(),
   }
   try {
@@ -60,8 +80,7 @@ export function clearSave(): void {
   if (typeof localStorage === "undefined") return
   try {
     localStorage.removeItem(KEY)
-    localStorage.removeItem("gnev-kurgana-v2")
-    localStorage.removeItem("gnev-kurgana-v1")
+    for (const key of LEGACY) localStorage.removeItem(key)
   } catch {
     // Ignore: the next fresh state overwrites whatever is left.
   }
@@ -78,7 +97,8 @@ function stateFromPersisted(data: Persisted): GameState {
   const floor = Math.max(1, Math.floor(data.floor))
   const boss = data.fightingBoss
   const maxEnemy = enemyMaxHp(floor, boss)
-  const maxPlayer = playerMaxHp(data.levels.health)
+  const combat = playerCombat({ levels: data.levels, equipped: data.equipped })
+  const maxPlayer = combat.maxHp
   return {
     gold: Math.max(0, data.gold),
     floor,
@@ -95,6 +115,11 @@ function stateFromPersisted(data: Persisted): GameState {
     hurtSerial: 0,
     floats: [],
     notice: null,
+    equipped: data.equipped,
+    inventory: data.inventory,
+    itemSerial: Math.max(1, Math.floor(data.itemSerial)),
+    lootToasts: [],
+    unseenLoot: Math.max(0, Math.floor(data.unseenLoot)),
   }
 }
 
@@ -129,6 +154,10 @@ function asPersisted(value: unknown): Persisted | null {
     lastHitAt: asFinite(data.lastHitAt) ?? 0,
     nextEnemyHitAt: asFinite(data.nextEnemyHitAt) ?? 0,
     kills: asFinite(data.kills) ?? 0,
+    equipped: asEquipped(data.equipped),
+    inventory: asItemList(data.inventory),
+    itemSerial: Math.max(1, asFinite(data.itemSerial) ?? 1),
+    unseenLoot: Math.max(0, asFinite(data.unseenLoot) ?? 0),
     savedAt,
   }
 }
@@ -147,6 +176,73 @@ function asLevels(value: unknown): Levels | null {
     critChance: Math.max(0, Math.floor(critChance)),
     critDamage: Math.max(0, Math.floor(critDamage)),
   }
+}
+
+function asEquipped(value: unknown): Equipped {
+  const empty = emptyEquipped()
+  if (!value || typeof value !== "object") return empty
+  const data = value as Record<string, unknown>
+  const next = emptyEquipped()
+  for (const slot of Object.keys(empty) as EquipSlot[]) {
+    next[slot] = asItem(data[slot])
+  }
+  return next
+}
+
+function asItemList(value: unknown): Item[] {
+  if (!Array.isArray(value)) return []
+  return value.map(asItem).filter((item): item is Item => item !== null)
+}
+
+function asItem(value: unknown): Item | null {
+  if (!value || typeof value !== "object") return null
+  const data = value as Record<string, unknown>
+  const id = asFinite(data.id)
+  const tier = asFinite(data.tier)
+  const slot = asGearSlot(data.slot)
+  const rarity = asRarity(data.rarity)
+  const name = typeof data.name === "string" ? data.name : null
+  const attack = asFinite(data.attack)
+  const hp = asFinite(data.hp)
+  const armor = asFinite(data.armor)
+  const critChance = asFinite(data.critChance)
+  const critDamage = asFinite(data.critDamage)
+  if (
+    id === null ||
+    tier === null ||
+    !slot ||
+    !rarity ||
+    !name ||
+    attack === null ||
+    hp === null ||
+    armor === null ||
+    critChance === null ||
+    critDamage === null
+  ) {
+    return null
+  }
+  return {
+    id,
+    slot,
+    tier: Math.max(1, Math.floor(tier)),
+    rarity,
+    name,
+    attack: Math.max(0, Math.floor(attack)),
+    hp: Math.max(0, Math.floor(hp)),
+    armor: Math.max(0, Math.floor(armor)),
+    critChance: Math.max(0, critChance),
+    critDamage: Math.max(0, critDamage),
+  }
+}
+
+function asGearSlot(value: unknown): GearSlot | null {
+  return typeof value === "string" && (GEAR_SLOTS as string[]).includes(value)
+    ? (value as GearSlot)
+    : null
+}
+
+function asRarity(value: unknown): Rarity | null {
+  return value === "common" || value === "uncommon" || value === "rare" ? value : null
 }
 
 function asFinite(value: unknown): number | null {

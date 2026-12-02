@@ -21,6 +21,55 @@ export type FloatText = {
   onto: "enemy" | "player"
 }
 
+export type GearSlot =
+  | "sword"
+  | "armor"
+  | "chainmail"
+  | "greaves"
+  | "boots"
+  | "shoulders"
+  | "bracers"
+  | "ring"
+  | "amulet"
+
+export type EquipSlot =
+  | "sword"
+  | "armor"
+  | "chainmail"
+  | "greaves"
+  | "boots"
+  | "shoulders"
+  | "bracers"
+  | "ring1"
+  | "ring2"
+  | "amulet"
+
+export type Rarity = "common" | "uncommon" | "rare"
+
+export type ItemStats = {
+  attack: number
+  hp: number
+  armor: number
+  critChance: number
+  critDamage: number
+}
+
+export type Item = ItemStats & {
+  id: number
+  slot: GearSlot
+  tier: number
+  rarity: Rarity
+  name: string
+}
+
+export type Equipped = Record<EquipSlot, Item | null>
+
+export type LootToast = {
+  id: number
+  item: Item
+  droppedAt: number
+}
+
 export type GameState = {
   gold: number
   floor: number
@@ -37,4 +86,9 @@ export type GameState = {
   hurtSerial: number
   floats: FloatText[]
   notice: string | null
+  equipped: Equipped
+  inventory: Item[]
+  itemSerial: number
+  lootToasts: LootToast[]
+  unseenLoot: number
 }

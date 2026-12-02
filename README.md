@@ -15,4 +15,4 @@ npm run dev
 npm test
 ```
 
-Прогресс лежит в `localStorage`, ключ `gnev-kurgana-v3`.
+Прогресс лежит в `localStorage`, ключ `gnev-kurgana-v4`. Снаряжение текущего этапа падает с мобов и босса; слоты — в экране «Снаряжение».

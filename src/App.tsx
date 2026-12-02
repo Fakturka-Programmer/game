@@ -4,13 +4,14 @@ import { BiomeBackdrop } from "./components/BiomeBackdrop.tsx"
 import { BottomDock } from "./components/BottomDock.tsx"
 import { GearPanel } from "./components/GearPanel.tsx"
 import { Hud } from "./components/Hud.tsx"
+import { LootToasts } from "./components/LootToasts.tsx"
 import { TrainingPanel } from "./components/TrainingPanel.tsx"
 import { biomeOf } from "./game/world.ts"
 import { useGame } from "./game/useGame.ts"
 
 export default function App() {
   const [panel, setPanel] = useState<"berserk" | "gear" | null>(null)
-  const { state, tap, challengeBoss, toggleNext, retreatBoss, buy, dismiss, reset } =
+  const { state, tap, challengeBoss, toggleNext, retreatBoss, buy, equip, unequip, seenLoot, dismiss, reset } =
     useGame(panel !== null)
 
   return (
@@ -32,7 +33,15 @@ export default function App() {
           onRetreat={retreatBoss}
         />
         <BattleStage state={state} />
-        <BottomDock onBerserk={() => setPanel("berserk")} onGear={() => setPanel("gear")} />
+        <LootToasts state={state} />
+        <BottomDock
+          unseenLoot={state.unseenLoot}
+          onBerserk={() => setPanel("berserk")}
+          onGear={() => {
+            seenLoot()
+            setPanel("gear")
+          }}
+        />
       </div>
       {panel === "berserk" && (
         <TrainingPanel
@@ -45,7 +54,14 @@ export default function App() {
           }}
         />
       )}
-      {panel === "gear" && <GearPanel onClose={() => setPanel(null)} />}
+      {panel === "gear" && (
+        <GearPanel
+          state={state}
+          onClose={() => setPanel(null)}
+          onEquip={equip}
+          onUnequip={unequip}
+        />
+      )}
     </main>
   )
 }
