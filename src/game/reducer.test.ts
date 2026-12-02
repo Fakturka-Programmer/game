@@ -192,6 +192,17 @@ describe("gear", () => {
     expect(state.unseenLoot).toBe(state.inventory.length)
   })
 
+  it("clears loot toasts after they have played", () => {
+    const { state, now } = killCurrent(freshState(), 0, greedy)
+    expect(state.lootToasts.length).toBeGreaterThan(0)
+    const later = reduce(
+      { ...state, nextPlayerHitAt: now + 99_000, nextEnemyHitAt: now + 99_000 },
+      { type: "tick", now: now + 4_000 },
+      calm,
+    )
+    expect(later.lootToasts).toEqual([])
+  })
+
   it("always drops loot from the stage boss", () => {
     const start = reduce(freshState(), { type: "challenge-boss", now: 10 }, calm)
     const { state } = killCurrent(start, 10, calm)

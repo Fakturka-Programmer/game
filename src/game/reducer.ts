@@ -2,6 +2,7 @@ import {
   UPGRADE_CAPS,
   BOSS_SECOND_DROP_CHANCE,
   INVENTORY_CAP,
+  LOOT_TOAST_MS,
   dropChance,
   enemyDamage,
   enemyInterval,
@@ -144,7 +145,7 @@ function retreatBoss(state: GameState, now: number, rng: Rng): GameState {
 }
 
 function tick(state: GameState, now: number, rng: Rng): GameState {
-  let next = state
+  let next = expireLootToasts(state, now)
   const combat = playerCombat(next)
   if (next.nextPlayerHitAt === 0) {
     next = { ...next, nextPlayerHitAt: now + combat.interval }
@@ -173,7 +174,7 @@ function strike(state: GameState, now: number, rng: Rng): GameState {
   }
   if (struck.enemyHp > 0) return struck
 
-  const drops = collectDrops(state, rng)
+  const drops = collectDrops(state, now, rng)
   const gold = state.gold + goldReward(state.floor, state.fightingBoss)
   const kills = state.kills + 1
   const extra: Partial<GameState> = {
@@ -196,7 +197,13 @@ function strike(state: GameState, now: number, rng: Rng): GameState {
   return spawn(struck, floor, false, now, rng, extra)
 }
 
-function collectDrops(state: GameState, rng: Rng): Pick<
+function expireLootToasts(state: GameState, now: number): GameState {
+  const live = state.lootToasts.filter((toast) => now - toast.droppedAt < LOOT_TOAST_MS)
+  if (live.length === state.lootToasts.length) return state
+  return { ...state, lootToasts: live }
+}
+
+function collectDrops(state: GameState, now: number, rng: Rng): Pick<
   GameState,
   "inventory" | "itemSerial" | "lootToasts" | "unseenLoot"
 > {
@@ -229,7 +236,7 @@ function collectDrops(state: GameState, rng: Rng): Pick<
     inventory = [...inventory, item]
     kept.push(item)
   }
-  const toasts = kept.map((item) => ({ id: item.id, item, droppedAt: Date.now() }))
+  const toasts = kept.map((item) => ({ id: item.id, item, droppedAt: now }))
   return {
     inventory,
     itemSerial: serial,

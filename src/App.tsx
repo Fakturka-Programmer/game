@@ -31,7 +31,6 @@ export default function App() {
           />
         )}
         <BattleStage state={state} compact={panel !== null} />
-        {!panel && <LootToasts state={state} />}
         {!panel && (
           <BottomDock
             unseenLoot={state.unseenLoot}
@@ -43,6 +42,7 @@ export default function App() {
           />
         )}
       </div>
+      <LootToasts state={state} hidden={panel !== null} />
       {panel === "berserk" && (
         <TrainingPanel
           state={state}
