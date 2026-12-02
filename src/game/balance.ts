@@ -37,6 +37,7 @@ export const TIER_GROWTH = 1.32
 export const ARMOR_K = 16
 export const CRIT_CHANCE_CAP = 0.6
 export const INVENTORY_CAP = 24
+export const LOOT_TOAST_MS = 3200
 
 export const FARM_DROP_CHANCE = 0.22
 export const BOSS_SECOND_DROP_CHANCE = 0.35

@@ -1,11 +1,13 @@
 import { itemStatLines, itemSubtitle } from "../game/content.ts"
 import type { GameState, Rarity } from "../game/types.ts"
 
-export function LootToasts({ state }: { state: GameState }) {
+export function LootToasts({ state, hidden = false }: { state: GameState; hidden?: boolean }) {
   if (state.lootToasts.length === 0) return null
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-[28%] z-30 flex flex-col items-center gap-2 px-4">
+    <div
+      className={`pointer-events-none absolute inset-x-0 top-[28%] z-30 flex flex-col items-center gap-2 px-4 ${hidden ? "invisible" : ""}`}
+    >
       {state.lootToasts.map((toast) => (
         <div
           key={toast.id}
