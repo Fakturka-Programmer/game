@@ -51,7 +51,7 @@ export const RARITY_MULT: Record<Rarity, number> = {
   red: 2.9,
 }
 
-/** First floor where this rarity can drop. 1-1, 2-1, 3-1, 5-1, 8-1. */
+/** First floor where this rarity can drop. Geometric tail, not a copied table. */
 export const RARITY_UNLOCK_FLOOR: Record<Rarity, number> = {
   grey: 1,
   green: 1,

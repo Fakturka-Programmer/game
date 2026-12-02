@@ -42,6 +42,7 @@ export function useGame() {
     challengeBoss: () => dispatch({ type: "challenge-boss", now: Date.now() }),
     toggleNext: () => dispatch({ type: "toggle-next" }),
     retreatBoss: () => dispatch({ type: "retreat-boss", now: Date.now() }),
+    travel: (floor: number) => dispatch({ type: "travel", floor, now: Date.now() }),
     buy: (id: UpgradeId) => dispatch({ type: "buy", id }),
     equip: (id: number) => dispatch({ type: "equip", id }),
     unequip: (slot: EquipSlot) => dispatch({ type: "unequip", slot }),
