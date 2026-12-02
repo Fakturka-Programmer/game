@@ -1,5 +1,7 @@
 import type { BeastKind, Biome } from "./types.ts"
 
+export type EnemyEntry = { name: string; kind: BeastKind }
+
 export function chapterOf(floor: number): number {
   return Math.ceil(Math.max(1, floor) / 10)
 }
@@ -20,26 +22,42 @@ export function floorLabel(floor: number): string {
   return `${biomeName(biomeOf(floor))} ${chapterOf(floor)}-${waveOf(floor)}`
 }
 
-const FOREST: { name: string; kind: BeastKind }[] = [
+export const FOREST: EnemyEntry[] = [
   { name: "Лесная крыса", kind: "rat" },
   { name: "Серый волк", kind: "wolf" },
   { name: "Бурый медведь", kind: "bear" },
 ]
 
-const DESERT: { name: string; kind: BeastKind }[] = [
+export const DESERT: EnemyEntry[] = [
   { name: "Песчаный скорпион", kind: "scorpion" },
   { name: "Дюнный червь", kind: "worm" },
   { name: "Ящер барханов", kind: "lizard" },
 ]
 
-export function enemyOf(
+export function poolOf(floor: number): EnemyEntry[] {
+  return biomeOf(floor) === "forest" ? FOREST : DESERT
+}
+
+export function pickEnemyKind(
   floor: number,
-  fightingBoss: boolean,
+  rng: () => number,
+  exclude?: BeastKind,
+): BeastKind {
+  const pack = poolOf(floor)
+  const options = exclude ? pack.filter((entry) => entry.kind !== exclude) : pack
+  const list = options.length > 0 ? options : pack
+  const index = Math.min(list.length - 1, Math.floor(rng() * list.length))
+  return list[index].kind
+}
+
+export function describeEnemy(
+  kind: BeastKind,
+  boss: boolean,
 ): { name: string; kind: BeastKind; boss: boolean } {
-  const wave = waveOf(floor)
-  const biome = biomeOf(floor)
-  const pack = biome === "forest" ? FOREST : DESERT
-  const entry = pack[(wave - 1) % pack.length]
-  if (!fightingBoss) return { ...entry, boss: false }
-  return { name: `Босс · ${entry.name}`, kind: entry.kind, boss: true }
+  const entry =
+    FOREST.find((item) => item.kind === kind) ??
+    DESERT.find((item) => item.kind === kind)
+  const name = entry?.name ?? "Зверь"
+  if (!boss) return { name, kind, boss: false }
+  return { name: `Босс · ${name}`, kind, boss: true }
 }

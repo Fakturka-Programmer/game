@@ -26,6 +26,7 @@ export type GameState = {
   floor: number
   fightingBoss: boolean
   nextBoss: boolean
+  enemyKind: BeastKind
   enemyHp: number
   playerHp: number
   levels: Levels

@@ -9,7 +9,7 @@ import {
 } from "./balance.ts"
 import { ru } from "./content.ts"
 import { freshState, reduce } from "./reducer.ts"
-import { biomeOf, enemyOf, waveOf } from "./world.ts"
+import { biomeOf, describeEnemy, FOREST, poolOf, waveOf } from "./world.ts"
 
 const calm = () => 0.99
 const alwaysCrit = () => 0
@@ -39,6 +39,13 @@ describe("farm", () => {
     const bought = reduce(state, { type: "buy", id: "attack" }, calm)
     expect(bought.levels.attack).toBe(1)
   })
+
+  it("swaps the forest mob after a kill", () => {
+    const start = { ...freshState(), enemyKind: "rat" as const }
+    const { state } = killCurrent(start)
+    expect(state.enemyKind).not.toBe("rat")
+    expect(FOREST.some((entry) => entry.kind === state.enemyKind)).toBe(true)
+  })
 })
 
 describe("boss", () => {
@@ -47,7 +54,14 @@ describe("boss", () => {
     expect(boss.fightingBoss).toBe(true)
     expect(boss.floor).toBe(1)
     expect(boss.enemyHp).toBe(enemyMaxHp(1, true))
-    expect(enemyOf(1, true).boss).toBe(true)
+    expect(describeEnemy(boss.enemyKind, true).boss).toBe(true)
+  })
+
+  it("picks a different forest beast for the boss", () => {
+    const farm = { ...freshState(), enemyKind: "wolf" as const }
+    const boss = reduce(farm, { type: "challenge-boss", now: 1_000 }, () => 0)
+    expect(boss.enemyKind).not.toBe("wolf")
+    expect(FOREST.some((entry) => entry.kind === boss.enemyKind)).toBe(true)
   })
 
   it("returns to 1-1 farm after a boss win without next", () => {
@@ -132,8 +146,8 @@ describe("floors", () => {
     expect(biomeOf(1)).toBe("forest")
     expect(biomeOf(10)).toBe("forest")
     expect(biomeOf(11)).toBe("desert")
-    expect(enemyOf(1, false).kind).toBe("rat")
-    expect(enemyOf(11, false).kind).toBe("scorpion")
+    expect(poolOf(1).map((entry) => entry.kind)).toEqual(["rat", "wolf", "bear"])
+    expect(poolOf(11).map((entry) => entry.kind)).toEqual(["scorpion", "worm", "lizard"])
     expect(enemyMaxHp(1, true)).toBeGreaterThan(enemyMaxHp(1, false) * 2)
     expect(goldReward(1, true)).toBeGreaterThan(goldReward(1, false) * 4)
     expect(enemyInterval(30, true)).toBeGreaterThanOrEqual(340)

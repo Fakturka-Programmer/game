@@ -1,6 +1,7 @@
 import { enemyMaxHp, playerMaxHp } from "./balance.ts"
+import { pickEnemyKind } from "./world.ts"
 import { freshState } from "./reducer.ts"
-import type { GameState, Levels } from "./types.ts"
+import type { BeastKind, GameState, Levels } from "./types.ts"
 
 const KEY = "gnev-kurgana-v3"
 
@@ -9,6 +10,7 @@ type Persisted = {
   floor: number
   fightingBoss: boolean
   nextBoss: boolean
+  enemyKind: BeastKind
   enemyHp: number
   playerHp: number
   levels: Levels
@@ -38,6 +40,7 @@ export function writeSave(state: GameState): void {
     floor: state.floor,
     fightingBoss: state.fightingBoss,
     nextBoss: state.nextBoss,
+    enemyKind: state.enemyKind,
     enemyHp: state.enemyHp,
     playerHp: state.playerHp,
     levels: state.levels,
@@ -81,6 +84,7 @@ function stateFromPersisted(data: Persisted): GameState {
     floor,
     fightingBoss: boss,
     nextBoss: data.nextBoss,
+    enemyKind: data.enemyKind,
     enemyHp: Math.min(maxEnemy, Math.max(1, data.enemyHp)),
     playerHp: Math.min(maxPlayer, Math.max(1, data.playerHp)),
     levels: data.levels,
@@ -118,6 +122,7 @@ function asPersisted(value: unknown): Persisted | null {
     floor,
     fightingBoss: data.fightingBoss === true,
     nextBoss: data.nextBoss === true,
+    enemyKind: asBeastKind(data.enemyKind) ?? pickEnemyKind(floor, Math.random),
     enemyHp,
     playerHp,
     levels,
@@ -146,4 +151,12 @@ function asLevels(value: unknown): Levels | null {
 
 function asFinite(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null
+}
+
+const KINDS: BeastKind[] = ["rat", "wolf", "bear", "scorpion", "worm", "lizard"]
+
+function asBeastKind(value: unknown): BeastKind | null {
+  return typeof value === "string" && (KINDS as string[]).includes(value)
+    ? (value as BeastKind)
+    : null
 }

@@ -11,6 +11,7 @@ import {
   UPGRADE_CAPS,
   upgradeCost,
 } from "./balance.ts"
+import { pickEnemyKind } from "./world.ts"
 import type { GameState, UpgradeId } from "./types.ts"
 
 export type Action =
@@ -25,12 +26,13 @@ export type Action =
 
 type Rng = () => number
 
-export function freshState(): GameState {
+export function freshState(rng: Rng = Math.random): GameState {
   return {
     gold: 0,
     floor: 1,
     fightingBoss: false,
     nextBoss: false,
+    enemyKind: pickEnemyKind(1, rng),
     enemyHp: enemyMaxHp(1, false),
     playerHp: playerMaxHp(0),
     levels: { attack: 0, health: 0, critChance: 0, critDamage: 0 },
@@ -50,21 +52,21 @@ export function reduce(state: GameState, action: Action, rng: Rng = Math.random)
       if (action.now - state.lastHitAt < TAP_COOLDOWN) return state
       return strike(state, action.now, rng)
     case "enemy-hit":
-      return enemyStrike(state, action.now)
+      return enemyStrike(state, action.now, rng)
     case "challenge-boss":
-      return challengeBoss(state, action.now)
+      return challengeBoss(state, action.now, rng)
     case "toggle-next":
       if (!state.fightingBoss) return state
       return { ...state, nextBoss: !state.nextBoss }
     case "retreat-boss":
-      return retreatBoss(state, action.now)
+      return retreatBoss(state, action.now, rng)
     case "buy":
       return buy(state, action.id)
     case "dismiss":
       if (state.notice === null) return state
       return { ...state, notice: null }
     case "reset":
-      return freshState()
+      return freshState(rng)
     default:
       return state
   }
@@ -89,14 +91,18 @@ function spawn(
   floor: number,
   fightingBoss: boolean,
   now: number,
+  rng: Rng,
   extra: Partial<GameState> = {},
 ): GameState {
   const maxHp = playerMaxHp(state.levels.health)
+  const exclude = extra.enemyKind ? undefined : state.enemyKind
+  const enemyKind = extra.enemyKind ?? pickEnemyKind(floor, rng, exclude)
   return {
     ...state,
     ...extra,
     floor,
     fightingBoss,
+    enemyKind,
     enemyHp: enemyMaxHp(floor, fightingBoss),
     nextEnemyHitAt: now + enemyInterval(floor, fightingBoss),
     floats: [],
@@ -104,14 +110,14 @@ function spawn(
   }
 }
 
-function challengeBoss(state: GameState, now: number): GameState {
+function challengeBoss(state: GameState, now: number, rng: Rng): GameState {
   if (state.fightingBoss) return state
-  return spawn(state, state.floor, true, now)
+  return spawn(state, state.floor, true, now, rng)
 }
 
-function retreatBoss(state: GameState, now: number): GameState {
+function retreatBoss(state: GameState, now: number, rng: Rng): GameState {
   if (!state.fightingBoss) return state
-  return spawn(state, state.floor, false, now, { notice: null })
+  return spawn(state, state.floor, false, now, rng, { notice: null })
 }
 
 function strike(state: GameState, now: number, rng: Rng): GameState {
@@ -133,17 +139,17 @@ function strike(state: GameState, now: number, rng: Rng): GameState {
   const gold = state.gold + goldReward(state.floor, state.fightingBoss)
   const kills = state.kills + 1
   if (!state.fightingBoss) {
-    return spawn(struck, state.floor, false, now, { gold, kills, notice: null })
+    return spawn(struck, state.floor, false, now, rng, { gold, kills, notice: null })
   }
 
   const floor = state.floor + 1
   if (state.nextBoss) {
-    return spawn(struck, floor, true, now, { gold, kills, notice: null })
+    return spawn(struck, floor, true, now, rng, { gold, kills, notice: null })
   }
-  return spawn(struck, floor, false, now, { gold, kills, notice: null })
+  return spawn(struck, floor, false, now, rng, { gold, kills, notice: null })
 }
 
-function enemyStrike(state: GameState, now: number): GameState {
+function enemyStrike(state: GameState, now: number, rng: Rng): GameState {
   if (state.nextEnemyHitAt === 0) {
     return {
       ...state,
@@ -162,7 +168,7 @@ function enemyStrike(state: GameState, now: number): GameState {
     floats: [...state.floats, { id: nextSerial + 10_000, amount, crit: false, onto: "player" as const }].slice(-6),
   }
   if (playerHp > 0) return hit
-  return spawn(hit, state.floor, false, now, {
+  return spawn(hit, state.floor, false, now, rng, {
     playerHp: playerMaxHp(state.levels.health),
     notice: state.fightingBoss
       ? "Босс вас сбил. Снова фарм этого этапа."
