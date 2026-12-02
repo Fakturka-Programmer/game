@@ -15,8 +15,9 @@ import {
 import { Button } from "@/components/ui/button"
 import { formatDecimal, itemSubtitle, stageTag } from "../game/content.ts"
 import { compareToEquipped, compareVerdict, EQUIP_LABELS, itemScore, ZERO_STATS } from "../game/items.ts"
+import { rarityInkClass, raritySlotClass } from "../game/rarity.ts"
 import { playerCombat } from "../game/stats.ts"
-import type { EquipSlot, Equipped, GameState, GearSlot, Item, Rarity } from "../game/types.ts"
+import type { EquipSlot, Equipped, GameState, GearSlot, Item } from "../game/types.ts"
 import { CompareBadge, CompareTooltip, ItemCompare } from "./ItemCompare.tsx"
 import { LiveSheet } from "./LiveSheet.tsx"
 import { Berserker } from "./figures.tsx"
@@ -162,7 +163,7 @@ export function GearPanel({
                     onClick={() => setPicked((current) => (current?.id === item.id ? null : item))}
                     onMouseEnter={(event) => showTip(item, event.currentTarget)}
                     onMouseLeave={() => setTip(null)}
-                    className={`slot-cell relative ${rarityClass(item.rarity)} ${picked?.id === item.id ? "ring-2 ring-gold" : ""}`}
+                    className={`slot-cell relative ${raritySlotClass(item.rarity)} ${picked?.id === item.id ? "ring-2 ring-gold" : ""}`}
                     aria-label={bagLabel(item, state.equipped)}
                   >
                     <ItemGlyph item={item} />
@@ -217,7 +218,7 @@ function SlotButton({
       data-testid={`slot-${slot}`}
       onClick={onClick}
       aria-label={item ? `${EQUIP_LABELS[slot]}: ${item.name}` : EQUIP_LABELS[slot]}
-      className={`slot-cell relative ${item ? rarityClass(item.rarity) : "slot-empty"} ${highlighted ? "slot-target" : ""}`}
+      className={`slot-cell relative ${item ? raritySlotClass(item.rarity) : "slot-empty"} ${highlighted ? "slot-target" : ""}`}
     >
       {item ? <ItemGlyph item={item} /> : <Icon className="size-5 text-bone/35 sm:size-6" />}
       {highlighted && upgrade > 0.4 && (
@@ -233,7 +234,7 @@ function ItemGlyph({ item }: { item: Item }) {
   const Icon = SLOT_ICONS[item.slot]
   return (
     <span className="flex flex-col items-center gap-0.5">
-      <Icon className={`size-5 sm:size-6 ${rarityInk(item.rarity)}`} />
+      <Icon className={`size-5 sm:size-6 ${rarityInkClass(item.rarity)}`} />
       <span className="text-[9px] leading-none text-bone/80">{stageTag(item.tier)}</span>
     </span>
   )
@@ -253,10 +254,10 @@ function ItemCard({
   onClear: () => void
 }) {
   return (
-    <div className={`rounded-xl p-3 ring-1 ${rarityClass(item.rarity)}`}>
+    <div className={`rounded-xl p-3 ring-1 ${raritySlotClass(item.rarity)}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className={`font-display text-sm ${rarityInk(item.rarity)}`}>{item.name}</p>
+          <p className={`font-display text-sm ${rarityInkClass(item.rarity)}`}>{item.name}</p>
           <p className="text-xs text-muted-foreground">{itemSubtitle(item)}</p>
         </div>
         <Button type="button" variant="ghost" size="icon" onClick={onClear} aria-label="Сбросить выбор">
@@ -282,14 +283,3 @@ function StatChip({ label, value }: { label: string; value: string }) {
   )
 }
 
-function rarityClass(rarity: Rarity): string {
-  if (rarity === "rare") return "slot-rare"
-  if (rarity === "uncommon") return "slot-uncommon"
-  return "slot-common"
-}
-
-function rarityInk(rarity: Rarity): string {
-  if (rarity === "rare") return "text-gold"
-  if (rarity === "uncommon") return "text-[oklch(0.78_0.16_145)]"
-  return "text-bone"
-}

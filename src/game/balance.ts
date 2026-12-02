@@ -43,9 +43,22 @@ export const FARM_DROP_CHANCE = 0.22
 export const BOSS_SECOND_DROP_CHANCE = 0.35
 
 export const RARITY_MULT: Record<Rarity, number> = {
-  common: 1,
-  uncommon: 1.2,
-  rare: 1.4,
+  grey: 1,
+  green: 1.18,
+  blue: 1.4,
+  purple: 1.72,
+  yellow: 2.2,
+  red: 2.9,
+}
+
+/** First floor where this rarity can drop. 1-1, 2-1, 3-1, 5-1, 8-1. */
+export const RARITY_UNLOCK_FLOOR: Record<Rarity, number> = {
+  grey: 1,
+  green: 1,
+  blue: 11,
+  purple: 21,
+  yellow: 41,
+  red: 71,
 }
 
 export function attackDamage(level: number): number {

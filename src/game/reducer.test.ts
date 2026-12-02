@@ -237,9 +237,9 @@ describe("gear", () => {
       ...state,
       itemSerial: 4,
       inventory: [
-        { id: 1, slot: "ring", tier: 1, rarity: "common", name: "Кольцо кости", attack: 0, hp: 2, armor: 0, attackSpeed: 0, critChance: 0.01, critDamage: 0 },
-        { id: 2, slot: "ring", tier: 1, rarity: "uncommon", name: "Перстень вожака", attack: 0, hp: 4, armor: 0, attackSpeed: 0, critChance: 0.02, critDamage: 0.05 },
-        { id: 3, slot: "ring", tier: 1, rarity: "rare", name: "Обойма клыка", attack: 0, hp: 8, armor: 0, attackSpeed: 0, critChance: 0.03, critDamage: 0.1 },
+        { id: 1, slot: "ring", tier: 1, rarity: "grey", name: "Кольцо кости", attack: 0, hp: 2, armor: 0, attackSpeed: 0, critChance: 0.01, critDamage: 0 },
+        { id: 2, slot: "ring", tier: 1, rarity: "green", name: "Перстень вожака", attack: 0, hp: 4, armor: 0, attackSpeed: 0, critChance: 0.02, critDamage: 0.05 },
+        { id: 3, slot: "ring", tier: 1, rarity: "blue", name: "Обойма клыка", attack: 0, hp: 8, armor: 0, attackSpeed: 0, critChance: 0.03, critDamage: 0.1 },
       ],
     }
     state = reduce(state, { type: "equip", id: 1 }, calm)

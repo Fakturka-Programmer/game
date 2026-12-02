@@ -1,9 +1,10 @@
 import { DoorOpen, Skull } from "lucide-react"
 import { formatGold } from "../game/content.ts"
 import { playerCombat } from "../game/stats.ts"
-import { floorLabel } from "../game/world.ts"
+import { biomeName, biomeOf, chapterOf, waveOf } from "../game/world.ts"
 import type { GameState } from "../game/types.ts"
 import { Button } from "@/components/ui/button"
+import { DropOdds } from "./DropOdds.tsx"
 
 export function Hud({
   state,
@@ -26,7 +27,10 @@ export function Hud({
         <div className="pointer-events-auto rounded-xl bg-black/45 px-3 py-2 ring-1 ring-white/10">
           <p className="font-display text-[11px] tracking-[0.2em] text-ember">ГНЕВ КУРГАНА</p>
           <p className="mt-1 flex items-center gap-2 font-display text-lg leading-none text-bone" data-testid="stage">
-            {floorLabel(state.floor)}
+            <span>
+              {biomeName(biomeOf(state.floor))} {chapterOf(state.floor)}-{waveOf(state.floor)}
+            </span>
+            <DropOdds state={state} />
             {state.fightingBoss && (
               <span className="rounded-full bg-ember px-2 py-0.5 text-[10px] tracking-widest text-black">
                 БОСС

@@ -8,6 +8,7 @@ import {
   upgradeCost,
 } from "./balance.ts"
 import { compareToEquipped, compareVerdict, gearTotals, SLOT_LABELS, ZERO_STATS } from "./items.ts"
+import { RARITY_LABELS } from "./rarity.ts"
 import type { EquipSlot, Equipped, GameState, GearSlot, Item, ItemStats, UpgradeId } from "./types.ts"
 import { chapterOf, waveOf } from "./world.ts"
 
@@ -227,5 +228,5 @@ export function wornSlotLabel(slot: EquipSlot, worn: Item | null): string {
 }
 
 export function itemSubtitle(item: Item): string {
-  return `${SLOT_LABELS[item.slot]} · этап ${stageTag(item.tier)}`
+  return `${RARITY_LABELS[item.rarity]} · ${SLOT_LABELS[item.slot]} · этап ${stageTag(item.tier)}`
 }
