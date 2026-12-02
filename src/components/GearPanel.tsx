@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { createPortal } from "react-dom"
 import {
   CircleDot,
   Footprints,
@@ -12,10 +13,12 @@ import {
   X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { formatDecimal, itemStatLines, itemSubtitle, stageTag } from "../game/content.ts"
-import { EQUIP_LABELS, itemScore, targetSlot, ZERO_STATS } from "../game/items.ts"
+import { formatDecimal, itemSubtitle, stageTag } from "../game/content.ts"
+import { compareToEquipped, compareVerdict, EQUIP_LABELS, itemScore, ZERO_STATS } from "../game/items.ts"
 import { playerCombat } from "../game/stats.ts"
-import type { EquipSlot, GameState, GearSlot, Item, Rarity } from "../game/types.ts"
+import type { EquipSlot, Equipped, GameState, GearSlot, Item, Rarity } from "../game/types.ts"
+import { CompareBadge, CompareTooltip, ItemCompare } from "./ItemCompare.tsx"
+import { LiveSheet } from "./LiveSheet.tsx"
 import { Berserker } from "./figures.tsx"
 
 const SLOT_ICONS: Record<GearSlot, typeof Sword> = {
@@ -43,6 +46,13 @@ const DOLL: { slot: EquipSlot; area: string }[] = [
   { slot: "ring2", area: "ring2" },
 ]
 
+type HoverTip = {
+  item: Item
+  x: number
+  y: number
+  placeAbove: boolean
+}
+
 export function GearPanel({
   state,
   onClose,
@@ -55,25 +65,32 @@ export function GearPanel({
   onUnequip: (slot: EquipSlot) => void
 }) {
   const [picked, setPicked] = useState<Item | null>(null)
+  const [tip, setTip] = useState<HoverTip | null>(null)
   const combat = playerCombat(state)
-  const highlight = picked ? targetSlot(picked, state.equipped) : null
+  const highlight = picked ? compareToEquipped(picked, state.equipped).slot : null
+
+  const showTip = (item: Item, el: HTMLElement) => {
+    const rect = el.getBoundingClientRect()
+    const x = Math.min(window.innerWidth - 132, Math.max(132, rect.left + rect.width / 2))
+    const placeAbove = rect.top > 168
+    setTip({
+      item,
+      x,
+      y: placeAbove ? rect.top - 10 : rect.bottom + 10,
+      placeAbove,
+    })
+  }
 
   return (
-    <div className="absolute inset-0 z-40 flex flex-col bg-[#140e0c]">
-      <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-        <div>
-          <h2 className="font-display text-lg text-bone">Снаряжение</h2>
-          <p className="text-xs text-muted-foreground">
-            На этапе {stageTag(state.floor)} падает только ярус {stageTag(state.floor)}
-          </p>
-        </div>
-        <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Закрыть">
-          <X />
-        </Button>
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-auto">
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-3 sm:p-5">
+    <LiveSheet
+      title="Снаряжение"
+      subtitle={`На этапе ${stageTag(state.floor)} падает только ярус ${stageTag(state.floor)}`}
+      state={state}
+      onClose={onClose}
+      onScroll={() => setTip(null)}
+    >
+      <div className="mx-auto grid w-full max-w-5xl gap-4 p-3 sm:p-5 lg:grid-cols-2">
+        <div className="order-2 flex flex-col gap-3 lg:order-1">
           <div className="doll-grid mx-auto">
             {DOLL.map((entry) => (
               <div key={entry.slot} style={{ gridArea: entry.area }}>
@@ -99,7 +116,7 @@ export function GearPanel({
               </div>
             ))}
             <div className="flex items-center justify-center" style={{ gridArea: "hero" }}>
-              <Berserker swingKey={0} large />
+              <Berserker swingKey={state.hitSerial} hurtKey={state.hurtSerial} />
             </div>
           </div>
 
@@ -113,10 +130,13 @@ export function GearPanel({
               value={`${Math.round(combat.critChance * 100)}% ×${formatDecimal(combat.critMultiplier)}`}
             />
           </div>
+        </div>
 
+        <div className="order-1 flex flex-col gap-3 lg:order-2">
           {picked && (
             <ItemCard
               item={picked}
+              equipped={state.equipped}
               actionLabel="Надеть"
               onAction={() => {
                 onEquip(picked.id)
@@ -133,17 +153,20 @@ export function GearPanel({
                 Пока пусто. Бей зверей на этапе — с них падает снаряжение этого яруса.
               </p>
             ) : (
-              <div className="grid grid-cols-5 gap-2 sm:grid-cols-8">
+              <div className="grid grid-cols-5 gap-2 sm:grid-cols-6">
                 {state.inventory.map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     data-testid={`bag-${item.id}`}
                     onClick={() => setPicked((current) => (current?.id === item.id ? null : item))}
-                    className={`slot-cell ${rarityClass(item.rarity)} ${picked?.id === item.id ? "ring-2 ring-gold" : ""}`}
-                    aria-label={item.name}
+                    onMouseEnter={(event) => showTip(item, event.currentTarget)}
+                    onMouseLeave={() => setTip(null)}
+                    className={`slot-cell relative ${rarityClass(item.rarity)} ${picked?.id === item.id ? "ring-2 ring-gold" : ""}`}
+                    aria-label={bagLabel(item, state.equipped)}
                   >
                     <ItemGlyph item={item} />
+                    <CompareBadge item={item} equipped={state.equipped} />
                   </button>
                 ))}
               </div>
@@ -151,8 +174,26 @@ export function GearPanel({
           </div>
         </div>
       </div>
-    </div>
+      {tip &&
+        createPortal(
+          <CompareTooltip
+            item={tip.item}
+            equipped={state.equipped}
+            x={tip.x}
+            y={tip.y}
+            placeAbove={tip.placeAbove}
+          />,
+          document.body,
+        )}
+    </LiveSheet>
   )
+}
+
+function bagLabel(item: Item, equipped: Equipped): string {
+  const verdict = compareVerdict(compareToEquipped(item, equipped).score)
+  if (verdict === "up") return `${item.name}, лучше надетого`
+  if (verdict === "down") return `${item.name}, хуже надетого`
+  return item.name
 }
 
 function SlotButton({
@@ -200,11 +241,13 @@ function ItemGlyph({ item }: { item: Item }) {
 
 function ItemCard({
   item,
+  equipped,
   actionLabel,
   onAction,
   onClear,
 }: {
   item: Item
+  equipped: Equipped
   actionLabel: string
   onAction: () => void
   onClear: () => void
@@ -220,13 +263,9 @@ function ItemCard({
           <X className="size-4" />
         </Button>
       </div>
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        {itemStatLines(item).map((line) => (
-          <li key={line.key} className="tabular-nums text-[oklch(0.78_0.16_145)]">
-            {line.label} {line.text}
-          </li>
-        ))}
-      </ul>
+      <div className="mt-2">
+        <ItemCompare item={item} equipped={equipped} />
+      </div>
       <Button type="button" className="mt-3 h-10 font-display" onClick={onAction}>
         {actionLabel}
       </Button>

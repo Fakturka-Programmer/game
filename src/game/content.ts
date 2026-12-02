@@ -7,8 +7,8 @@ import {
   UPGRADE_CAPS,
   upgradeCost,
 } from "./balance.ts"
-import { gearTotals, SLOT_LABELS } from "./items.ts"
-import type { GameState, Item, ItemStats, UpgradeId } from "./types.ts"
+import { compareToEquipped, compareVerdict, gearTotals, SLOT_LABELS, ZERO_STATS } from "./items.ts"
+import type { EquipSlot, Equipped, GameState, GearSlot, Item, ItemStats, UpgradeId } from "./types.ts"
 import { chapterOf, waveOf } from "./world.ts"
 
 const goldFormat = new Intl.NumberFormat("ru-RU")
@@ -138,6 +138,92 @@ export function itemStatLines(item: ItemStats): StatLine[] {
       text: `+${formatDecimal(item.critDamage)}`,
     })
   return lines
+}
+
+export type CompareLine = {
+  key: keyof ItemStats
+  label: string
+  delta: number
+  text: string
+}
+
+const COMPARE_STATS: { key: keyof ItemStats; label: string; display: (value: number) => number; suffix: string }[] =
+  [
+    { key: "attack", label: "Атака", display: (value) => Math.round(value), suffix: "" },
+    { key: "hp", label: "Здоровье", display: (value) => Math.round(value), suffix: "" },
+    { key: "armor", label: "Броня", display: (value) => Math.round(value), suffix: "" },
+    {
+      key: "attackSpeed",
+      label: "Скорость",
+      display: (value) => Math.round(value * 100),
+      suffix: "%",
+    },
+    {
+      key: "critChance",
+      label: "Крит",
+      display: (value) => Math.round(value * 100),
+      suffix: "%",
+    },
+    {
+      key: "critDamage",
+      label: "Урон крита",
+      display: (value) => Math.round(value * 100) / 100,
+      suffix: "",
+    },
+  ]
+
+function signedStat(value: number, suffix: string): string {
+  const abs = Math.abs(value)
+  const body = Number.isInteger(abs) ? String(abs) : formatDecimal(abs)
+  if (value > 0) return `+${body}${suffix}`
+  if (value < 0) return `-${body}${suffix}`
+  return `0${suffix}`
+}
+
+export function itemCompareLines(item: ItemStats, worn: ItemStats | null): CompareLine[] {
+  const base = worn ?? ZERO_STATS
+  const lines: CompareLine[] = []
+  for (const stat of COMPARE_STATS) {
+    if (!item[stat.key] && !base[stat.key]) continue
+    const delta = stat.display(item[stat.key]) - stat.display(base[stat.key])
+    if (delta === 0) continue
+    lines.push({
+      key: stat.key,
+      label: stat.label,
+      delta,
+      text: signedStat(delta, stat.suffix),
+    })
+  }
+  return lines
+}
+
+export function itemCompareView(item: Item, equipped: Equipped) {
+  const compare = compareToEquipped(item, equipped)
+  return {
+    ...compare,
+    verdict: compareVerdict(compare.score),
+    lines: itemCompareLines(item, compare.worn),
+  }
+}
+
+const EMPTY_WORN: Record<GearSlot, string> = {
+  sword: "Меч не надет",
+  armor: "Броня не надета",
+  chainmail: "Кольчуга не надета",
+  greaves: "Поножи не надеты",
+  boots: "Ботинки не надеты",
+  shoulders: "Наплечники не надеты",
+  bracers: "Наручи не надеты",
+  ring: "Кольцо не надето",
+  amulet: "Амулет не надет",
+}
+
+export function wornSlotLabel(slot: EquipSlot, worn: Item | null): string {
+  if (!worn) {
+    const gear = slot === "ring1" || slot === "ring2" ? "ring" : slot
+    return EMPTY_WORN[gear]
+  }
+  return `Надето: ${worn.name}`
 }
 
 export function itemSubtitle(item: Item): string {

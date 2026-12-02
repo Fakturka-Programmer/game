@@ -157,6 +157,42 @@ export function addStats(a: ItemStats, b: ItemStats): ItemStats {
   }
 }
 
+export function subtractStats(a: ItemStats, b: ItemStats): ItemStats {
+  return {
+    attack: a.attack - b.attack,
+    hp: a.hp - b.hp,
+    armor: a.armor - b.armor,
+    attackSpeed: a.attackSpeed - b.attackSpeed,
+    critChance: a.critChance - b.critChance,
+    critDamage: a.critDamage - b.critDamage,
+  }
+}
+
+export type ItemCompare = {
+  slot: EquipSlot
+  worn: Item | null
+  delta: ItemStats
+  score: number
+}
+
+export function compareToEquipped(item: Item, equipped: Equipped): ItemCompare {
+  const slot = targetSlot(item, equipped)
+  const worn = equipped[slot]
+  const baseline = worn ?? ZERO_STATS
+  return {
+    slot,
+    worn,
+    delta: subtractStats(item, baseline),
+    score: itemScore(item) - itemScore(baseline),
+  }
+}
+
+export function compareVerdict(score: number): "up" | "down" | "even" {
+  if (score > 0.4) return "up"
+  if (score < -0.4) return "down"
+  return "even"
+}
+
 export function gearTotals(equipped: Equipped): ItemStats {
   return EQUIP_SLOTS.reduce(
     (sum, slot) => (equipped[slot] ? addStats(sum, equipped[slot]!) : sum),
