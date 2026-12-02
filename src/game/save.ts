@@ -1,16 +1,17 @@
-import { enemyMaxHp } from "./balance.ts"
+import { enemyMaxHp, playerMaxHp } from "./balance.ts"
 import { freshState } from "./reducer.ts"
 import type { GameState, Levels } from "./types.ts"
 
-const KEY = "gnev-kurgana-v1"
+const KEY = "gnev-kurgana-v2"
 
 type Persisted = {
   gold: number
-  stage: number
+  floor: number
   enemyHp: number
+  playerHp: number
   levels: Levels
   lastHitAt: number
-  holdStage: boolean
+  nextEnemyHitAt: number
   kills: number
   savedAt: number
 }
@@ -32,11 +33,12 @@ export function writeSave(state: GameState): void {
   if (typeof localStorage === "undefined") return
   const payload: Persisted = {
     gold: state.gold,
-    stage: state.stage,
+    floor: state.floor,
     enemyHp: state.enemyHp,
+    playerHp: state.playerHp,
     levels: state.levels,
     lastHitAt: state.lastHitAt,
-    holdStage: state.holdStage,
+    nextEnemyHitAt: state.nextEnemyHitAt,
     kills: state.kills,
     savedAt: Date.now(),
   }
@@ -51,6 +53,7 @@ export function clearSave(): void {
   if (typeof localStorage === "undefined") return
   try {
     localStorage.removeItem(KEY)
+    localStorage.removeItem("gnev-kurgana-v1")
   } catch {
     // Ignore: the next fresh state overwrites whatever is left.
   }
@@ -59,22 +62,25 @@ export function clearSave(): void {
 function brokenSave(): GameState {
   return {
     ...freshState(),
-    notice: "Старое сохранение не открылось. Начали с первого этапа.",
+    notice: "Старое сохранение не открылось. Начали с первого этажа.",
   }
 }
 
 function stateFromPersisted(data: Persisted): GameState {
-  const stage = Math.max(1, Math.floor(data.stage))
-  const maxHp = enemyMaxHp(stage)
+  const floor = Math.max(1, Math.floor(data.floor))
+  const maxEnemy = enemyMaxHp(floor)
+  const maxPlayer = playerMaxHp(data.levels.health)
   return {
     gold: Math.max(0, data.gold),
-    stage,
-    enemyHp: Math.min(maxHp, Math.max(1, data.enemyHp)),
+    floor,
+    enemyHp: Math.min(maxEnemy, Math.max(1, data.enemyHp)),
+    playerHp: Math.min(maxPlayer, Math.max(1, data.playerHp)),
     levels: data.levels,
     lastHitAt: data.lastHitAt,
-    holdStage: data.holdStage,
+    nextEnemyHitAt: data.nextEnemyHitAt,
     kills: Math.max(0, Math.floor(data.kills)),
     hitSerial: 0,
+    hurtSerial: 0,
     floats: [],
     notice: null,
   }
@@ -85,18 +91,28 @@ function asPersisted(value: unknown): Persisted | null {
   const data = value as Record<string, unknown>
   const levels = asLevels(data.levels)
   if (!levels) return null
-  const stage = asFinite(data.stage)
+  const floor = asFinite(data.floor)
   const gold = asFinite(data.gold)
   const enemyHp = asFinite(data.enemyHp)
+  const playerHp = asFinite(data.playerHp)
   const savedAt = asFinite(data.savedAt)
-  if (stage === null || gold === null || enemyHp === null || savedAt === null) return null
+  if (
+    floor === null ||
+    gold === null ||
+    enemyHp === null ||
+    playerHp === null ||
+    savedAt === null
+  ) {
+    return null
+  }
   return {
     gold,
-    stage,
+    floor,
     enemyHp,
+    playerHp,
     levels,
     lastHitAt: asFinite(data.lastHitAt) ?? 0,
-    holdStage: data.holdStage === true,
+    nextEnemyHitAt: asFinite(data.nextEnemyHitAt) ?? 0,
     kills: asFinite(data.kills) ?? 0,
     savedAt,
   }
@@ -106,11 +122,13 @@ function asLevels(value: unknown): Levels | null {
   if (!value || typeof value !== "object") return null
   const levels = value as Record<string, unknown>
   const attack = asFinite(levels.attack)
+  const health = asFinite(levels.health)
   const critChance = asFinite(levels.critChance)
   const critDamage = asFinite(levels.critDamage)
   if (attack === null || critChance === null || critDamage === null) return null
   return {
     attack: Math.max(0, Math.floor(attack)),
+    health: Math.max(0, Math.floor(health ?? 0)),
     critChance: Math.max(0, Math.floor(critChance)),
     critDamage: Math.max(0, Math.floor(critDamage)),
   }

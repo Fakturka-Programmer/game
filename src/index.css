@@ -157,6 +157,16 @@
   animation: beast-flinch 220ms ease-out;
 }
 
+@keyframes player-flinch {
+  0% { transform: translateX(0); }
+  35% { transform: translateX(-8px); }
+  100% { transform: translateX(0); }
+}
+
+.player-flinch {
+  animation: player-flinch 220ms ease-out;
+}
+
 @keyframes dmg-float {
   0% { opacity: 0; transform: translateY(6px); }
   18% { opacity: 1; transform: translateY(0); }
@@ -174,6 +184,7 @@
 @media (prefers-reduced-motion: reduce) {
   .axe-swing,
   .beast-flinch,
+  .player-flinch,
   .dmg-float {
     animation: none;
   }

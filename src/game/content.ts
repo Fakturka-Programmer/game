@@ -2,21 +2,11 @@ import {
   attackDamage,
   critChance,
   critMultiplier,
-  isBoss,
+  playerMaxHp,
   UPGRADE_CAPS,
   upgradeCost,
 } from "./balance.ts"
 import type { GameState, UpgradeId } from "./types.ts"
-
-export type BeastKind = "wolf" | "guard" | "brute" | "boar" | "shade" | "boss"
-
-const BEASTS: { name: string; kind: BeastKind }[] = [
-  { name: "Пепельный волк", kind: "wolf" },
-  { name: "Гнилой страж", kind: "guard" },
-  { name: "Угольщик", kind: "brute" },
-  { name: "Костяной кабан", kind: "boar" },
-  { name: "Тень кургана", kind: "shade" },
-]
 
 const goldFormat = new Intl.NumberFormat("ru-RU")
 
@@ -37,34 +27,39 @@ export function ru(count: number, one: string, few: string, many: string): strin
   return many
 }
 
-export function enemyOf(stage: number): { name: string; kind: BeastKind } {
-  if (isBoss(stage)) return { name: "Страж кургана", kind: "boss" }
-  return BEASTS[(Math.max(1, stage) - 1) % BEASTS.length]
+export type UpgradeView = {
+  id: UpgradeId
+  name: string
+  current: (state: GameState) => string
+  next: (state: GameState) => string
 }
 
-export const UPGRADES: { id: UpgradeId; name: string; stat: (state: GameState) => string }[] = [
+export const UPGRADES: UpgradeView[] = [
   {
     id: "attack",
-    name: "Сила удара",
-    stat: (state) => `Удар ${attackDamage(state.levels.attack)}`,
+    name: "Атака",
+    current: (state) => String(attackDamage(state.levels.attack)),
+    next: (state) => String(attackDamage(state.levels.attack + 1)),
+  },
+  {
+    id: "health",
+    name: "Здоровье",
+    current: (state) => String(playerMaxHp(state.levels.health)),
+    next: (state) => String(playerMaxHp(state.levels.health + 1)),
   },
   {
     id: "critChance",
-    name: "Точный замах",
-    stat: (state) => `Шанс ${Math.round(critChance(state.levels.critChance) * 100)}%`,
+    name: "Вероятность критического удара",
+    current: (state) => `${Math.round(critChance(state.levels.critChance) * 100)}%`,
+    next: (state) => `${Math.round(critChance(state.levels.critChance + 1) * 100)}%`,
   },
   {
     id: "critDamage",
-    name: "Рваная рана",
-    stat: (state) => `Крит ×${formatDecimal(critMultiplier(state.levels.critDamage))}`,
+    name: "Критический урон",
+    current: (state) => `×${formatDecimal(critMultiplier(state.levels.critDamage))}`,
+    next: (state) => `×${formatDecimal(critMultiplier(state.levels.critDamage + 1))}`,
   },
 ]
-
-export function upgradeStep(id: UpgradeId): string {
-  if (id === "attack") return "+3 к удару"
-  if (id === "critChance") return "+1% к шансу"
-  return "+15% к урону крита"
-}
 
 export function nextUpgradeCost(state: GameState, id: UpgradeId): number | null {
   const level = state.levels[id]

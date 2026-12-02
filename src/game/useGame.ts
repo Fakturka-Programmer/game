@@ -8,13 +8,24 @@ function gameReducer(state: GameState, action: Action): GameState {
   return reduce(state, action)
 }
 
-export function useGame() {
+export function useGame(paused: boolean) {
   const [state, dispatch] = useReducer(gameReducer, undefined, readSave)
   const stateRef = useRef(state)
 
   useEffect(() => {
     stateRef.current = state
   })
+
+  useEffect(() => {
+    if (paused) return
+    let frame = 0
+    const loop = () => {
+      dispatch({ type: "enemy-hit", now: Date.now() })
+      frame = requestAnimationFrame(loop)
+    }
+    frame = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(frame)
+  }, [paused])
 
   useEffect(() => {
     const save = () => writeSave(stateRef.current)
@@ -31,8 +42,6 @@ export function useGame() {
     state,
     tap: () => dispatch({ type: "tap", now: Date.now() }),
     buy: (id: UpgradeId) => dispatch({ type: "buy", id }),
-    retreat: () => dispatch({ type: "retreat" }),
-    toggleHold: () => dispatch({ type: "toggle-hold" }),
     dismiss: () => dispatch({ type: "dismiss" }),
     reset: () => {
       clearSave()

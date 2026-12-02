@@ -1,24 +1,44 @@
+import { useState } from "react"
 import { BattleStage } from "./components/BattleStage.tsx"
+import { BiomeBackdrop } from "./components/BiomeBackdrop.tsx"
+import { BottomDock } from "./components/BottomDock.tsx"
+import { GearPanel } from "./components/GearPanel.tsx"
 import { Hud } from "./components/Hud.tsx"
-import { UpgradePanel } from "./components/UpgradePanel.tsx"
+import { TrainingPanel } from "./components/TrainingPanel.tsx"
+import { biomeOf } from "./game/world.ts"
 import { useGame } from "./game/useGame.ts"
 
 export default function App() {
-  const game = useGame()
+  const [panel, setPanel] = useState<"berserk" | "gear" | null>(null)
+  const { state, tap, buy, dismiss, reset } = useGame(panel !== null)
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6">
-      <Hud state={game.state} onDismiss={game.dismiss} />
-      <div className="grid flex-1 items-stretch gap-4 md:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.8fr)] md:grid-rows-[minmax(420px,1fr)]">
-        <BattleStage state={game.state} onTap={game.tap} />
-        <UpgradePanel
-          state={game.state}
-          onBuy={game.buy}
-          onRetreat={game.retreat}
-          onToggleHold={game.toggleHold}
-          onReset={game.reset}
-        />
+    <main className="relative h-dvh w-full overflow-hidden text-foreground">
+      <BiomeBackdrop biome={biomeOf(state.floor)} />
+      <button
+        type="button"
+        data-testid="arena"
+        aria-label="Ударить"
+        onClick={tap}
+        className="arena absolute inset-0 cursor-pointer"
+      />
+      <div className="pointer-events-none absolute inset-0 flex flex-col">
+        <Hud state={state} onDismiss={dismiss} />
+        <BattleStage state={state} />
+        <BottomDock onBerserk={() => setPanel("berserk")} onGear={() => setPanel("gear")} />
       </div>
+      {panel === "berserk" && (
+        <TrainingPanel
+          state={state}
+          onBuy={buy}
+          onClose={() => setPanel(null)}
+          onReset={() => {
+            reset()
+            setPanel(null)
+          }}
+        />
+      )}
+      {panel === "gear" && <GearPanel onClose={() => setPanel(null)} />}
     </main>
   )
 }
