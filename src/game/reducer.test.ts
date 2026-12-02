@@ -8,20 +8,34 @@ import {
   upgradeCost,
 } from "./balance.ts"
 import { ru } from "./content.ts"
+import { emptyEquipped } from "./items.ts"
+import { playerCombat } from "./stats.ts"
 import { freshState, reduce } from "./reducer.ts"
 import { biomeOf, describeEnemy, FOREST, poolOf, waveOf } from "./world.ts"
 
 const calm = () => 0.99
+const greedy = () => 0.01
 const alwaysCrit = () => 0
 
-function killCurrent(state: ReturnType<typeof freshState>, now = 0) {
+function killCurrent(state: ReturnType<typeof freshState>, now = 0, rng = calm) {
   let next = state
   let t = now
-  for (let i = 0; i < 80 && next.kills === state.kills; i++) {
+  for (let i = 0; i < 400 && next.kills === state.kills; i++) {
     t += 200
-    next = reduce(next, { type: "tap", now: t }, calm)
+    next = reduce(next, { type: "tap", now: t }, rng)
   }
   return { state: next, now: t }
+}
+
+function farmUntilAfford(state: ReturnType<typeof freshState>, id: "attack" | "health") {
+  let next = state
+  let now = 0
+  for (let i = 0; i < 40 && next.gold < upgradeCost(id, next.levels[id]); i++) {
+    const killed = killCurrent(next, now)
+    next = killed.state
+    now = killed.now
+  }
+  return { state: next, now }
 }
 
 describe("farm", () => {
@@ -34,10 +48,11 @@ describe("farm", () => {
   })
 
   it("pays for the first strength upgrade with farmed gold", () => {
-    const { state } = killCurrent(freshState())
+    const { state } = farmUntilAfford(freshState(), "attack")
     expect(state.gold).toBeGreaterThanOrEqual(upgradeCost("attack", 0))
     const bought = reduce(state, { type: "buy", id: "attack" }, calm)
     expect(bought.levels.attack).toBe(1)
+    expect(playerCombat(bought).attack).toBeGreaterThan(playerCombat(state).attack)
   })
 
   it("swaps the forest mob after a kill", () => {
@@ -161,3 +176,70 @@ describe("russian plurals", () => {
     expect(ru(21, "врага", "врага", "врагов")).toBe("врага")
   })
 })
+
+describe("gear", () => {
+  it("drops only the current floor's tier from farm kills", () => {
+    const { state } = killCurrent(freshState(), 0, greedy)
+    expect(state.inventory.length).toBeGreaterThan(0)
+    expect(state.inventory.every((item) => item.tier === 1)).toBe(true)
+    expect(state.unseenLoot).toBe(state.inventory.length)
+  })
+
+  it("always drops loot from the stage boss", () => {
+    const start = reduce(freshState(), { type: "challenge-boss", now: 10 }, calm)
+    const { state } = killCurrent(start, 10, calm)
+    expect(state.inventory.length).toBeGreaterThan(0)
+    expect(state.inventory[0]?.tier).toBe(1)
+  })
+
+  it("keeps 1-2 drops on the 1-2 tier", () => {
+    const start = {
+      ...freshState(),
+      floor: 2,
+      enemyHp: enemyMaxHp(2, false),
+      equipped: emptyEquipped(),
+    }
+    const { state } = killCurrent(start, 0, greedy)
+    expect(state.inventory[0]?.tier).toBe(2)
+  })
+
+  it("equips a bag sword into the sword slot and raises attack", () => {
+    const dropped = killCurrent(freshState(), 0, greedy).state
+    const sword = dropped.inventory.find((item) => item.slot === "sword")
+    expect(sword).toBeTruthy()
+    const worn = reduce(dropped, { type: "equip", id: sword!.id }, calm)
+    expect(worn.equipped.sword?.id).toBe(sword!.id)
+    expect(worn.inventory.some((item) => item.id === sword!.id)).toBe(false)
+    expect(playerCombat(worn).attack).toBeGreaterThan(playerCombat(dropped).attack)
+  })
+
+  it("fills ring slots in order then swaps the weaker one", () => {
+    let state = freshState()
+    state = {
+      ...state,
+      itemSerial: 4,
+      inventory: [
+        { id: 1, slot: "ring", tier: 1, rarity: "common", name: "Кольцо кости", attack: 0, hp: 2, armor: 0, critChance: 0.01, critDamage: 0 },
+        { id: 2, slot: "ring", tier: 1, rarity: "uncommon", name: "Перстень вожака", attack: 0, hp: 4, armor: 0, critChance: 0.02, critDamage: 0.05 },
+        { id: 3, slot: "ring", tier: 1, rarity: "rare", name: "Обойма клыка", attack: 0, hp: 8, armor: 0, critChance: 0.03, critDamage: 0.1 },
+      ],
+    }
+    state = reduce(state, { type: "equip", id: 1 }, calm)
+    state = reduce(state, { type: "equip", id: 2 }, calm)
+    expect(state.equipped.ring1?.id).toBe(1)
+    expect(state.equipped.ring2?.id).toBe(2)
+    state = reduce(state, { type: "equip", id: 3 }, calm)
+    expect(state.equipped.ring1?.id).toBe(3)
+    expect(state.equipped.ring2?.id).toBe(2)
+    expect(state.inventory.some((item) => item.id === 1)).toBe(true)
+  })
+
+  it("returns an unequipped piece to the bag", () => {
+    const dropped = killCurrent(freshState(), 0, greedy).state
+    const item = dropped.inventory[0]
+    const worn = reduce(dropped, { type: "equip", id: item.id }, calm)
+    const off = reduce(worn, { type: "unequip", slot: worn.equipped.sword ? "sword" : item.slot === "ring" ? "ring1" : item.slot }, calm)
+    expect(off.inventory.some((entry) => entry.id === item.id)).toBe(true)
+  })
+})
+

@@ -1,4 +1,5 @@
-import { enemyMaxHp, playerMaxHp } from "../game/balance.ts"
+import { enemyMaxHp } from "../game/balance.ts"
+import { playerCombat } from "../game/stats.ts"
 import { describeEnemy } from "../game/world.ts"
 import type { GameState } from "../game/types.ts"
 import { Beast, Berserker } from "./figures.tsx"
@@ -6,7 +7,7 @@ import { Beast, Berserker } from "./figures.tsx"
 export function BattleStage({ state }: { state: GameState }) {
   const enemy = describeEnemy(state.enemyKind, state.fightingBoss)
   const maxEnemy = enemyMaxHp(state.floor, state.fightingBoss)
-  const maxPlayer = playerMaxHp(state.levels.health)
+  const maxPlayer = playerCombat(state).maxHp
   const enemyPct = Math.max(0, Math.min(100, (state.enemyHp / maxEnemy) * 100))
   const playerPct = Math.max(0, Math.min(100, (state.playerHp / maxPlayer) * 100))
   const enemyHits = state.floats.filter((hit) => hit.onto === "enemy")

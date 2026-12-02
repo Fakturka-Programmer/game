@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef } from "react"
 import { reduce } from "./reducer.ts"
 import { clearSave, readSave, writeSave } from "./save.ts"
-import type { GameState, UpgradeId } from "./types.ts"
+import type { EquipSlot, GameState, UpgradeId } from "./types.ts"
 import type { Action } from "./reducer.ts"
 
 function gameReducer(state: GameState, action: Action): GameState {
@@ -45,6 +45,9 @@ export function useGame(paused: boolean) {
     toggleNext: () => dispatch({ type: "toggle-next" }),
     retreatBoss: () => dispatch({ type: "retreat-boss", now: Date.now() }),
     buy: (id: UpgradeId) => dispatch({ type: "buy", id }),
+    equip: (id: number) => dispatch({ type: "equip", id }),
+    unequip: (slot: EquipSlot) => dispatch({ type: "unequip", slot }),
+    seenLoot: () => dispatch({ type: "seen-loot" }),
     dismiss: () => dispatch({ type: "dismiss" }),
     reset: () => {
       clearSave()
