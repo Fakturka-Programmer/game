@@ -11,7 +11,7 @@ import { ru } from "./content.ts"
 import { bossDustRange, emptyLootFilter } from "./dust.ts"
 import { emptyEquipped, fullSet, meanItem } from "./items.ts"
 import { berserkerPostKillDelayMs, deathDownStart, reviveReadyAt, YOU_DIED_MS } from "./berserker.ts"
-import { ratDeathMs } from "./rat.ts"
+import { ratDeathDoneAt, ratDeathMs } from "./rat.ts"
 import { playerCombat } from "./stats.ts"
 import { freshState, reduce } from "./reducer.ts"
 import { biomeOf, describeEnemy, FOREST, poolOf, waveOf } from "./world.ts"
@@ -73,10 +73,13 @@ describe("farm", () => {
     expect(dying.enemyHp).toBe(0)
     expect(dying.enemyFatalAt).toBe(50)
     expect(dying.kills).toBe(0)
-    const mid = reduce(dying, { type: "tick", now: 50 + ratDeathMs() - 1 }, calm)
+    const mid = reduce(dying, { type: "tick", now: ratDeathDoneAt(50) - 1 }, calm)
     expect(mid.kills).toBe(0)
     expect(mid.enemyKind).toBe("rat")
-    const spawned = reduce(dying, { type: "tick", now: 50 + ratDeathMs() }, calm)
+    expect(mid.enemyFatalAt).toBe(50)
+    const afterClip = reduce(dying, { type: "tick", now: 50 + ratDeathMs() }, calm)
+    expect(afterClip.kills).toBe(0)
+    const spawned = reduce(dying, { type: "tick", now: ratDeathDoneAt(50) }, calm)
     expect(spawned.kills).toBe(1)
     expect(spawned.enemyFatalAt).toBe(0)
     expect(spawned.enemyKind).not.toBe("rat")

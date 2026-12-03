@@ -22,8 +22,11 @@ export function ratDeathMs(): number {
   return (RAT_CLIP_FRAMES / RAT_BASE_FPS) * 1000
 }
 
+/** Hold the last death pose so the collapse can be seen. */
+export const RAT_DEATH_HOLD_MS = 650
+
 export function ratDeathDoneAt(fatalAt: number): number {
-  return fatalAt + ratDeathMs()
+  return fatalAt + ratDeathMs() + RAT_DEATH_HOLD_MS
 }
 
 export function ratDeathFrame(fatalAt: number, now: number): number {

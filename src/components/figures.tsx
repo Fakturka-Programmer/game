@@ -19,6 +19,7 @@ import {
   RAT_SHEET_FRAME_COUNT,
   RAT_SHEET_FRAME_HEIGHT,
   RAT_SHEET_FRAME_WIDTH,
+  RAT_STANDING_FEET_Y,
   RAT_SHEET_URL,
 } from "./ratFrames.ts"
 
@@ -224,31 +225,40 @@ function RatSprite({
       : "h-28 sm:h-32"
   void flinchKey
 
+  const frameScale = RAT_SHEET_FRAME_HEIGHT / RAT_STANDING_FEET_Y
+
   return (
-    <div className="flex justify-center">
+    <div className="flex justify-center overflow-visible">
       <div
-        className={`relative overflow-hidden ${height}`}
+        className={`relative ${height}`}
         style={{
-          aspectRatio: `${RAT_SHEET_FRAME_WIDTH} / ${RAT_SHEET_FRAME_HEIGHT}`,
+          aspectRatio: `${RAT_SHEET_FRAME_WIDTH} / ${RAT_STANDING_FEET_Y}`,
           width: "auto",
         }}
         data-testid="rat"
         data-frame={frame}
       >
-        <img
-          src={RAT_SHEET_URL}
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          decoding="sync"
-          fetchPriority="high"
-          className="absolute top-0 left-0 h-full max-w-none"
+        <div
+          className="absolute top-0 left-0 overflow-hidden"
           style={{
-            width: `${RAT_SHEET_FRAME_COUNT * 100}%`,
-            height: "100%",
-            transform: `translate3d(-${(frame / RAT_SHEET_FRAMES) * 100}%, 0, 0)`,
+            width: "100%",
+            height: `${frameScale * 100}%`,
           }}
-        />
+        >
+          <img
+            src={RAT_SHEET_URL}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            decoding="sync"
+            fetchPriority="high"
+            className="absolute top-0 left-0 h-full max-w-none"
+            style={{
+              width: `${RAT_SHEET_FRAME_COUNT * 100}%`,
+              transform: `translate3d(-${(frame / RAT_SHEET_FRAMES) * 100}%, 0, 0)`,
+            }}
+          />
+        </div>
       </div>
     </div>
   )
