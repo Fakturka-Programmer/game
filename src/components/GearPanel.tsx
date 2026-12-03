@@ -17,9 +17,10 @@ import { formatDecimal, itemSubtitle, stageTag } from "../game/content.ts"
 import { compareToEquipped, compareVerdict, EQUIP_LABELS, itemScore, ZERO_STATS } from "../game/items.ts"
 import { rarityInkClass, raritySlotClass } from "../game/rarity.ts"
 import { playerCombat } from "../game/stats.ts"
-import type { EquipSlot, Equipped, GameState, GearSlot, Item } from "../game/types.ts"
+import type { EquipSlot, Equipped, GameState, GearSlot, Item, Rarity } from "../game/types.ts"
 import { CompareBadge, CompareTooltip, ItemCompare } from "./ItemCompare.tsx"
 import { LiveSheet } from "./LiveSheet.tsx"
+import { LootTools } from "./LootTools.tsx"
 import { Berserker } from "./figures.tsx"
 
 const SLOT_ICONS: Record<GearSlot, typeof Sword> = {
@@ -59,11 +60,21 @@ export function GearPanel({
   onClose,
   onEquip,
   onUnequip,
+  onSalvage,
+  onSalvageAll,
+  onToggleFilterRarity,
+  onToggleFilterWorse,
+  onCraft,
 }: {
   state: GameState
   onClose: () => void
   onEquip: (id: number) => void
   onUnequip: (slot: EquipSlot) => void
+  onSalvage: (id: number) => void
+  onSalvageAll: () => void
+  onToggleFilterRarity: (rarity: Rarity) => void
+  onToggleFilterWorse: () => void
+  onCraft: (rarity: Rarity, tier: number) => void
 }) {
   const [picked, setPicked] = useState<Item | null>(null)
   const [tip, setTip] = useState<HoverTip | null>(null)
@@ -86,12 +97,17 @@ export function GearPanel({
     <LiveSheet
       title="Снаряжение"
       subtitle={`На этапе ${stageTag(state.floor)} падает только ярус ${stageTag(state.floor)}`}
+      extra={
+        <span className="font-display text-sm tabular-nums text-gold" data-testid="gear-dust">
+          Пыль {state.dust.toLocaleString("ru-RU")}
+        </span>
+      }
       state={state}
       onClose={onClose}
       onScroll={() => setTip(null)}
     >
-      <div className="mx-auto grid w-full max-w-5xl gap-4 p-3 sm:p-5 lg:grid-cols-2">
-        <div className="order-2 flex flex-col gap-3 lg:order-1">
+      <div className="mx-auto grid w-full max-w-6xl gap-4 p-3 sm:p-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_20rem]">
+        <div className="order-3 flex flex-col gap-3 xl:order-1">
           <div className="doll-grid mx-auto">
             {DOLL.map((entry) => (
               <div key={entry.slot} style={{ gridArea: entry.area }}>
@@ -133,7 +149,7 @@ export function GearPanel({
           </div>
         </div>
 
-        <div className="order-1 flex flex-col gap-3 lg:order-2">
+        <div className="order-1 flex flex-col gap-3 xl:order-2">
           {picked && (
             <ItemCard
               item={picked}
@@ -141,6 +157,10 @@ export function GearPanel({
               actionLabel="Надеть"
               onAction={() => {
                 onEquip(picked.id)
+                setPicked(null)
+              }}
+              onSalvage={() => {
+                onSalvage(picked.id)
                 setPicked(null)
               }}
               onClear={() => setPicked(null)}
@@ -173,6 +193,19 @@ export function GearPanel({
               </div>
             )}
           </div>
+        </div>
+
+        <div className="order-2 xl:order-3">
+          <LootTools
+            state={state}
+            onSalvageAll={() => {
+              setPicked(null)
+              onSalvageAll()
+            }}
+            onToggleRarity={onToggleFilterRarity}
+            onToggleWorse={onToggleFilterWorse}
+            onCraft={onCraft}
+          />
         </div>
       </div>
       {tip &&
@@ -245,12 +278,14 @@ function ItemCard({
   equipped,
   actionLabel,
   onAction,
+  onSalvage,
   onClear,
 }: {
   item: Item
   equipped: Equipped
   actionLabel: string
   onAction: () => void
+  onSalvage: () => void
   onClear: () => void
 }) {
   return (
@@ -267,9 +302,14 @@ function ItemCard({
       <div className="mt-2">
         <ItemCompare item={item} equipped={equipped} />
       </div>
-      <Button type="button" className="mt-3 h-10 font-display" onClick={onAction}>
-        {actionLabel}
-      </Button>
+      <div className="mt-3 flex gap-2">
+        <Button type="button" className="h-10 flex-1 font-display" onClick={onAction}>
+          {actionLabel}
+        </Button>
+        <Button type="button" variant="outline" className="h-10 font-display" onClick={onSalvage}>
+          Распылить
+        </Button>
+      </div>
     </div>
   )
 }

@@ -12,6 +12,15 @@ import {
   playerMaxHp,
   upgradeCost,
 } from "./balance.ts"
+import { ru } from "./content.ts"
+import {
+  bagSalvageDust,
+  canCraftRarity,
+  craftCost,
+  emptyLootFilter,
+  salvageDust,
+  shouldAutoSalvage,
+} from "./dust.ts"
 import {
   createItem,
   emptyEquipped,
@@ -22,7 +31,7 @@ import {
 import { dropLuck, pickRarity } from "./rarity.ts"
 import { playerCombat } from "./stats.ts"
 import { pickEnemyKind } from "./world.ts"
-import type { EquipSlot, GameState, Item, UpgradeId } from "./types.ts"
+import type { EquipSlot, GameState, Item, Rarity, UpgradeId } from "./types.ts"
 
 export type Action =
   | { type: "tick"; now: number }
@@ -33,6 +42,11 @@ export type Action =
   | { type: "buy"; id: UpgradeId }
   | { type: "equip"; id: number }
   | { type: "unequip"; slot: EquipSlot }
+  | { type: "salvage"; id: number }
+  | { type: "salvage-all" }
+  | { type: "toggle-filter-rarity"; rarity: Rarity }
+  | { type: "toggle-filter-worse" }
+  | { type: "craft"; rarity: Rarity; tier: number; now: number }
   | { type: "seen-loot" }
   | { type: "dismiss" }
   | { type: "reset" }
@@ -63,6 +77,8 @@ export function freshState(rng: Rng = Math.random): GameState {
     itemSerial: 1,
     lootToasts: [],
     unseenLoot: 0,
+    dust: 0,
+    lootFilter: emptyLootFilter(),
   }
 }
 
@@ -85,6 +101,25 @@ export function reduce(state: GameState, action: Action, rng: Rng = Math.random)
       return equipItem(state, action.id)
     case "unequip":
       return unequipSlot(state, action.slot)
+    case "salvage":
+      return salvageOne(state, action.id)
+    case "salvage-all":
+      return salvageAll(state)
+    case "toggle-filter-rarity":
+      return {
+        ...state,
+        lootFilter: {
+          ...state.lootFilter,
+          salvageRarities: {
+            ...state.lootFilter.salvageRarities,
+            [action.rarity]: !state.lootFilter.salvageRarities[action.rarity],
+          },
+        },
+      }
+    case "toggle-filter-worse":
+      return { ...state, lootFilter: { ...state.lootFilter, salvageWorse: !state.lootFilter.salvageWorse } }
+    case "craft":
+      return craftItem(state, action.rarity, action.tier, action.now, rng)
     case "seen-loot":
       if (state.unseenLoot === 0) return state
       return { ...state, unseenLoot: 0 }
@@ -195,6 +230,7 @@ function strike(state: GameState, now: number, rng: Rng): GameState {
     itemSerial: drops.itemSerial,
     lootToasts: drops.lootToasts,
     unseenLoot: drops.unseenLoot,
+    dust: drops.dust,
   }
   if (!state.fightingBoss) {
     return spawn(struck, state.floor, false, now, rng, extra)
@@ -224,7 +260,7 @@ function expireLootToasts(state: GameState, now: number): GameState {
 
 function collectDrops(state: GameState, now: number, rng: Rng): Pick<
   GameState,
-  "inventory" | "itemSerial" | "lootToasts" | "unseenLoot" | "notice"
+  "inventory" | "itemSerial" | "lootToasts" | "unseenLoot" | "notice" | "dust"
 > {
   const rolled: Item[] = []
   let serial = state.itemSerial
@@ -249,20 +285,78 @@ function collectDrops(state: GameState, now: number, rng: Rng): Pick<
   }
 
   let inventory = state.inventory
+  let dust = state.dust
   const kept: Item[] = []
+  const toasts: GameState["lootToasts"] = []
+  let discarded = false
   for (const item of rolled) {
-    if (inventory.length >= INVENTORY_CAP) continue
+    if (shouldAutoSalvage(item, state.equipped, state.lootFilter)) {
+      const gained = salvageDust(item)
+      dust += gained
+      toasts.push({ id: item.id, item, droppedAt: now, salvagedDust: gained })
+      continue
+    }
+    if (inventory.length >= INVENTORY_CAP) {
+      discarded = true
+      continue
+    }
     inventory = [...inventory, item]
     kept.push(item)
+    toasts.push({ id: item.id, item, droppedAt: now })
   }
-  const toasts = kept.map((item) => ({ id: item.id, item, droppedAt: now }))
-  const discarded = rolled.length > 0 && kept.length < rolled.length
   return {
     inventory,
     itemSerial: serial,
     lootToasts: [...state.lootToasts, ...toasts].slice(-4),
     unseenLoot: state.unseenLoot + kept.length,
     notice: discarded ? "Сумка полна. Добыча пропала." : null,
+    dust,
+  }
+}
+
+function salvageOne(state: GameState, id: number): GameState {
+  const item = state.inventory.find((entry) => entry.id === id)
+  if (!item) return state
+  return {
+    ...state,
+    inventory: state.inventory.filter((entry) => entry.id !== id),
+    dust: state.dust + salvageDust(item),
+    notice: `Распылено · +${salvageDust(item)} пыли`,
+  }
+}
+
+function salvageAll(state: GameState): GameState {
+  if (state.inventory.length === 0) return state
+  const count = state.inventory.length
+  const gained = bagSalvageDust(state.inventory)
+  return {
+    ...state,
+    inventory: [],
+    dust: state.dust + gained,
+    notice: `Распылено ${count} ${ru(count, "вещь", "вещи", "вещей")} · +${gained} пыли`,
+  }
+}
+
+function craftItem(state: GameState, rarity: Rarity, tier: number, now: number, rng: Rng): GameState {
+  const safeTier = Math.max(1, Math.min(state.clearedFloor, Math.floor(tier)))
+  if (!canCraftRarity(rarity, safeTier)) {
+    return { ...state, notice: "Эта редкость ещё закрыта на выбранном ярусе." }
+  }
+  const cost = craftCost(rarity, safeTier)
+  if (state.dust < cost) return { ...state, notice: "Мало пыли для выковки." }
+  if (state.inventory.length >= INVENTORY_CAP) {
+    return { ...state, notice: "Сумка полна. Распылите вещи, чтобы выковать." }
+  }
+  const item = createItem(state.itemSerial, pickGearSlot(rng), safeTier, rarity, rng)
+  const toast = { id: item.id, item, droppedAt: now }
+  return {
+    ...state,
+    dust: state.dust - cost,
+    itemSerial: state.itemSerial + 1,
+    inventory: [...state.inventory, item],
+    lootToasts: [...state.lootToasts, toast].slice(-4),
+    unseenLoot: state.unseenLoot + 1,
+    notice: null,
   }
 }
 

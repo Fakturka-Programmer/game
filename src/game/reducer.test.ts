@@ -8,7 +8,8 @@ import {
   upgradeCost,
 } from "./balance.ts"
 import { ru } from "./content.ts"
-import { emptyEquipped } from "./items.ts"
+import { emptyLootFilter } from "./dust.ts"
+import { emptyEquipped, meanItem } from "./items.ts"
 import { playerCombat } from "./stats.ts"
 import { freshState, reduce } from "./reducer.ts"
 import { biomeOf, describeEnemy, FOREST, poolOf, waveOf } from "./world.ts"
@@ -312,4 +313,46 @@ describe("stage travel", () => {
     expect(state.fightingBoss).toBe(false)
   })
 })
+
+describe("loot filter and dust", () => {
+  it("auto-salvages a drop when that rarity is marked", () => {
+    const filter = emptyLootFilter()
+    filter.salvageRarities.grey = true
+    filter.salvageRarities.green = true
+    const start = { ...freshState(), lootFilter: filter }
+    const { state } = killCurrent(start, 0, greedy)
+    expect(state.kills).toBe(1)
+    expect(state.inventory).toEqual([])
+    expect(state.dust).toBeGreaterThan(0)
+    expect(state.unseenLoot).toBe(0)
+  })
+
+  it("salvages the whole bag into dust", () => {
+    const start = {
+      ...freshState(),
+      inventory: [meanItem(1, "sword", 1, "grey"), meanItem(2, "armor", 2, "grey")],
+    }
+    const next = reduce(start, { type: "salvage-all" }, calm)
+    expect(next.inventory).toEqual([])
+    expect(next.dust).toBe(30)
+  })
+
+  it("crafts a random grey 1-1 from 100 dust", () => {
+    const start = { ...freshState(), dust: 100 }
+    const next = reduce(start, { type: "craft", rarity: "grey", tier: 1, now: 50 }, greedy)
+    expect(next.dust).toBe(0)
+    expect(next.inventory).toHaveLength(1)
+    expect(next.inventory[0]?.rarity).toBe("grey")
+    expect(next.inventory[0]?.tier).toBe(1)
+  })
+
+  it("refuses a blue craft on 1-1", () => {
+    const start = { ...freshState(), dust: 100_000 }
+    const next = reduce(start, { type: "craft", rarity: "blue", tier: 1, now: 50 }, greedy)
+    expect(next.inventory).toEqual([])
+    expect(next.dust).toBe(100_000)
+    expect(next.notice).toContain("редкость")
+  })
+})
+
 
