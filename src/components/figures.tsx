@@ -1,54 +1,55 @@
+import { useEffect, useState } from "react"
+import { berserkerFrame } from "../game/berserker.ts"
 import type { BeastKind } from "../game/types.ts"
+import { BERSERKER_FRAME_URLS } from "./berserkerFrames.ts"
 
 export function Berserker({
-  swingKey,
+  lastHitAt,
+  nextHitAt,
+  intervalMs,
   hurtKey,
   large = false,
   compact = false,
 }: {
-  swingKey: number
+  lastHitAt: number
+  nextHitAt: number
+  intervalMs: number
   hurtKey?: number
   large?: boolean
   compact?: boolean
 }) {
+  const [frame, setFrame] = useState(0)
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    let raf = 0
+    const loop = () => {
+      const next = berserkerFrame(Date.now(), lastHitAt, nextHitAt, intervalMs)
+      setFrame((current) => (current === next ? current : next))
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [lastHitAt, nextHitAt, intervalMs])
+
+  const src = BERSERKER_FRAME_URLS[frame] ?? BERSERKER_FRAME_URLS[0]
+
   return (
     <div key={hurtKey} className={hurtKey && hurtKey > 0 ? "player-flinch" : undefined}>
-      <svg
-        viewBox="0 0 200 240"
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        data-testid="berserker"
+        data-frame={frame}
         className={
           large
-            ? "h-56 w-48 sm:h-72 sm:w-60"
+            ? "h-56 w-auto max-w-[18rem] sm:h-72"
             : compact
-              ? "h-28 w-24 sm:h-32 sm:w-28"
-              : "h-44 w-36 sm:h-56 sm:w-48"
+              ? "h-28 w-auto max-w-[9rem] sm:h-32"
+              : "h-44 w-auto max-w-[13rem] sm:h-56"
         }
-        aria-hidden="true"
-      >
-        <ellipse cx="96" cy="226" rx="46" ry="8" fill="#000" opacity="0.4" />
-        <path d="M62 118 L34 214 L108 220 L118 150 Z" fill="#6e3326" />
-        <path d="M78 168 h20 v46 h-20 z" fill="#3a2a22" />
-        <path d="M104 172 h18 v42 h-18 z" fill="#2a1e18" />
-        <path d="M70 208 h34 v12 h-40 z" fill="#16110e" />
-        <path d="M98 210 h32 v12 h-32 z" fill="#120e0b" />
-        <path d="M70 104 h50 l6 70 H64 Z" fill="#8d5a34" />
-        <path d="M74 148 h46" stroke="#e4c16a" strokeWidth="4" />
-        <path d="M86 112 h18 l4 22 h-26 z" fill="#c44932" />
-        <circle cx="96" cy="84" r="26" fill="#e2b89a" />
-        <path d="M68 86 a28 26 0 0 1 56 0 v6 H68 Z" fill="#5e676e" />
-        <path d="M64 74 L52 36 L82 66 Z" fill="#f3eadc" />
-        <path d="M128 74 L146 34 L112 66 Z" fill="#f3eadc" />
-        <path d="M82 98 h30 l-6 20 H88 Z" fill="#6d4b34" />
-        <circle cx="112" cy="86" r="3.2" fill="#241910" />
-        <g
-          key={swingKey}
-          className={swingKey > 0 ? "axe-swing" : undefined}
-          style={{ transformOrigin: "78px 112px" }}
-        >
-          <path d="M78 116 L154 64" stroke="#6a432c" strokeWidth="7" strokeLinecap="round" />
-          <path d="M146 46 L184 74 L156 92 L128 60 Z" fill="#d7dee4" />
-          <path d="M146 46 L184 74 L174 80 L140 54 Z" fill="#f4f7f8" />
-        </g>
-      </svg>
+      />
     </div>
   )
 }
