@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef } from "react"
 import { reduce } from "./reducer.ts"
 import { clearSave, readSave, writeSave } from "./save.ts"
-import type { EquipSlot, GameState, UpgradeId } from "./types.ts"
+import type { EquipSlot, GameState, Rarity, UpgradeId } from "./types.ts"
 import type { Action } from "./reducer.ts"
 
 function gameReducer(state: GameState, action: Action): GameState {
@@ -46,6 +46,11 @@ export function useGame() {
     buy: (id: UpgradeId) => dispatch({ type: "buy", id }),
     equip: (id: number) => dispatch({ type: "equip", id }),
     unequip: (slot: EquipSlot) => dispatch({ type: "unequip", slot }),
+    salvage: (id: number) => dispatch({ type: "salvage", id }),
+    salvageAll: () => dispatch({ type: "salvage-all" }),
+    toggleFilterRarity: (rarity: Rarity) => dispatch({ type: "toggle-filter-rarity", rarity }),
+    toggleFilterWorse: () => dispatch({ type: "toggle-filter-worse" }),
+    craft: (rarity: Rarity, tier: number) => dispatch({ type: "craft", rarity, tier, now: Date.now() }),
     seenLoot: () => dispatch({ type: "seen-loot" }),
     dismiss: () => dispatch({ type: "dismiss" }),
     reset: () => {

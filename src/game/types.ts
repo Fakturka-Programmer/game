@@ -65,10 +65,16 @@ export type Item = ItemStats & {
 
 export type Equipped = Record<EquipSlot, Item | null>
 
+export type LootFilter = {
+  salvageRarities: Record<Rarity, boolean>
+  salvageWorse: boolean
+}
+
 export type LootToast = {
   id: number
   item: Item
   droppedAt: number
+  salvagedDust?: number
 }
 
 export type GameState = {
@@ -94,4 +100,6 @@ export type GameState = {
   itemSerial: number
   lootToasts: LootToast[]
   unseenLoot: number
+  dust: number
+  lootFilter: LootFilter
 }

@@ -1,8 +1,10 @@
 import { enemyMaxHp } from "./balance.ts"
+import { emptyLootFilter } from "./dust.ts"
 import { emptyEquipped, GEAR_SLOTS } from "./items.ts"
 import { pickEnemyKind } from "./world.ts"
 import { freshState } from "./reducer.ts"
 import { playerCombat } from "./stats.ts"
+import { RARITIES } from "./rarity.ts"
 import type {
   BeastKind,
   EquipSlot,
@@ -11,11 +13,12 @@ import type {
   GameState,
   Item,
   Levels,
+  LootFilter,
   Rarity,
 } from "./types.ts"
 
-const KEY = "gnev-kurgana-v4"
-const LEGACY = ["gnev-kurgana-v3", "gnev-kurgana-v2", "gnev-kurgana-v1"]
+const KEY = "gnev-kurgana-v5"
+const LEGACY = ["gnev-kurgana-v4", "gnev-kurgana-v3", "gnev-kurgana-v2", "gnev-kurgana-v1"]
 
 type Persisted = {
   gold: number
@@ -35,6 +38,8 @@ type Persisted = {
   inventory: Item[]
   itemSerial: number
   unseenLoot: number
+  dust?: number
+  lootFilter?: LootFilter
   savedAt: number
 }
 
@@ -71,6 +76,8 @@ export function writeSave(state: GameState): void {
     inventory: state.inventory,
     itemSerial: state.itemSerial,
     unseenLoot: state.unseenLoot,
+    dust: state.dust,
+    lootFilter: state.lootFilter,
     savedAt: Date.now(),
   }
   try {
@@ -126,6 +133,8 @@ function stateFromPersisted(data: Persisted): GameState {
     itemSerial: Math.max(1, Math.floor(data.itemSerial)),
     lootToasts: [],
     unseenLoot: Math.max(0, Math.floor(data.unseenLoot)),
+    dust: Math.max(0, Math.floor(data.dust ?? 0)),
+    lootFilter: data.lootFilter ?? emptyLootFilter(),
   }
 }
 
@@ -166,7 +175,27 @@ function asPersisted(value: unknown): Persisted | null {
     inventory: asItemList(data.inventory),
     itemSerial: Math.max(1, asFinite(data.itemSerial) ?? 1),
     unseenLoot: Math.max(0, asFinite(data.unseenLoot) ?? 0),
+    dust: Math.max(0, asFinite(data.dust) ?? 0),
+    lootFilter: asLootFilter(data.lootFilter),
     savedAt,
+  }
+}
+
+function asLootFilter(value: unknown): LootFilter {
+  const empty = emptyLootFilter()
+  if (!value || typeof value !== "object") return empty
+  const data = value as Record<string, unknown>
+  const rarities = data.salvageRarities
+  const salvageRarities = { ...empty.salvageRarities }
+  if (rarities && typeof rarities === "object") {
+    const record = rarities as Record<string, unknown>
+    for (const rarity of RARITIES) {
+      salvageRarities[rarity] = record[rarity] === true
+    }
+  }
+  return {
+    salvageRarities,
+    salvageWorse: data.salvageWorse === true,
   }
 }
 

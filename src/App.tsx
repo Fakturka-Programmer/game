@@ -11,8 +11,24 @@ import { useGame } from "./game/useGame.ts"
 
 export default function App() {
   const [panel, setPanel] = useState<"berserk" | "gear" | null>(null)
-  const { state, challengeBoss, toggleNext, retreatBoss, travel, buy, equip, unequip, seenLoot, dismiss, reset } =
-    useGame()
+  const {
+    state,
+    challengeBoss,
+    toggleNext,
+    retreatBoss,
+    travel,
+    buy,
+    equip,
+    unequip,
+    salvage,
+    salvageAll,
+    toggleFilterRarity,
+    toggleFilterWorse,
+    craft,
+    seenLoot,
+    dismiss,
+    reset,
+  } = useGame()
 
   return (
     <main className="relative h-dvh w-full overflow-hidden text-foreground">
@@ -61,6 +77,11 @@ export default function App() {
           onClose={() => setPanel(null)}
           onEquip={equip}
           onUnequip={unequip}
+          onSalvage={salvage}
+          onSalvageAll={salvageAll}
+          onToggleFilterRarity={toggleFilterRarity}
+          onToggleFilterWorse={toggleFilterWorse}
+          onCraft={craft}
         />
       )}
     </main>

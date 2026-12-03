@@ -17,11 +17,15 @@ export function LootToasts({ state, hidden = false }: { state: GameState; hidden
         >
           <p className={`font-display text-sm ${rarityInkClass(toast.item.rarity)}`}>{toast.item.name}</p>
           <p className="text-[11px] text-muted-foreground">{itemSubtitle(toast.item)}</p>
-          <p className="mt-1 text-[11px] tabular-nums text-[oklch(0.78_0.16_145)]">
-            {itemStatLines(toast.item)
-              .map((line) => `${line.label} ${line.text}`)
-              .join(" · ")}
-          </p>
+          {toast.salvagedDust != null ? (
+            <p className="mt-1 text-[11px] tabular-nums text-ember">Распылено · +{toast.salvagedDust} пыли</p>
+          ) : (
+            <p className="mt-1 text-[11px] tabular-nums text-[oklch(0.78_0.16_145)]">
+              {itemStatLines(toast.item)
+                .map((line) => `${line.label} ${line.text}`)
+                .join(" · ")}
+            </p>
+          )}
         </div>
       ))}
     </div>

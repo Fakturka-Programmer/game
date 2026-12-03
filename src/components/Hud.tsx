@@ -50,6 +50,10 @@ export function Hud({
           <p className="font-display text-2xl leading-none text-gold tabular-nums" data-testid="gold">
             {formatGold(state.gold)}
           </p>
+          <p className="mt-1 text-[11px] tracking-wide text-muted-foreground uppercase">Пыль</p>
+          <p className="font-display text-sm leading-none text-gold/90 tabular-nums" data-testid="hud-dust">
+            {formatGold(state.dust)}
+          </p>
         </div>
       </div>
 
