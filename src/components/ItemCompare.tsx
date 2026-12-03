@@ -5,11 +5,42 @@ export function ItemCompare({
   item,
   equipped,
   compact = false,
+  worn = false,
 }: {
   item: Item
   equipped: Equipped
   compact?: boolean
+  worn?: boolean
 }) {
+  if (worn) {
+    const lines = itemStatLines(item)
+    return (
+      <div className={compact ? "space-y-1.5" : "space-y-2"}>
+        <p className="text-[11px] text-muted-foreground">На вас</p>
+        {lines.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Без бонусов.</p>
+        ) : (
+          <ul className="grid gap-1">
+            {lines.map((line) => (
+              <li
+                key={line.key}
+                data-testid={`worn-${line.key}`}
+                className={`flex items-baseline justify-between gap-3 font-display text-bone tabular-nums ${
+                  compact ? "text-sm" : "text-base"
+                }`}
+              >
+                <span className="font-sans text-[11px] uppercase tracking-wide text-muted-foreground">
+                  {line.label}
+                </span>
+                <span className="font-bold">{line.text}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    )
+  }
+
   const view = itemCompareView(item, equipped)
   const vs = wornSlotLabel(view.slot, view.worn)
 

@@ -76,10 +76,11 @@ export function GearPanel({
   onToggleFilterWorse: () => void
   onCraft: (rarity: Rarity, tier: number) => void
 }) {
-  const [picked, setPicked] = useState<Item | null>(null)
+  const [picked, setPicked] = useState<{ item: Item; from: "bag" | EquipSlot } | null>(null)
   const [tip, setTip] = useState<HoverTip | null>(null)
   const combat = playerCombat(state)
-  const highlight = picked ? compareToEquipped(picked, state.equipped).slot : null
+  const highlight =
+    picked?.from === "bag" ? compareToEquipped(picked.item, state.equipped).slot : picked?.from ?? null
 
   const showTip = (item: Item, el: HTMLElement) => {
     const rect = el.getBoundingClientRect()
@@ -116,18 +117,22 @@ export function GearPanel({
                   item={state.equipped[entry.slot]}
                   highlighted={highlight === entry.slot}
                   upgrade={
-                    picked && highlight === entry.slot
-                      ? itemScore(picked) - itemScore(state.equipped[entry.slot] ?? ZERO_STATS)
+                    picked?.from === "bag" && highlight === entry.slot
+                      ? itemScore(picked.item) - itemScore(state.equipped[entry.slot] ?? ZERO_STATS)
                       : 0
                   }
+                  selected={picked?.from === entry.slot}
                   onClick={() => {
                     const worn = state.equipped[entry.slot]
-                    if (picked) {
-                      onEquip(picked.id)
+                    if (picked?.from === "bag") {
+                      onEquip(picked.item.id)
                       setPicked(null)
                       return
                     }
-                    if (worn) onUnequip(entry.slot)
+                    if (!worn) return
+                    setPicked((current) =>
+                      current?.from === entry.slot ? null : { item: worn, from: entry.slot },
+                    )
                   }}
                 />
               </div>
@@ -152,17 +157,23 @@ export function GearPanel({
         <div className="order-1 flex flex-col gap-3 xl:order-2">
           {picked && (
             <ItemCard
-              item={picked}
+              item={picked.item}
               equipped={state.equipped}
-              actionLabel="Надеть"
+              worn={picked.from !== "bag"}
+              actionLabel={picked.from === "bag" ? "Надеть" : "Снять"}
               onAction={() => {
-                onEquip(picked.id)
+                if (picked.from === "bag") onEquip(picked.item.id)
+                else onUnequip(picked.from)
                 setPicked(null)
               }}
-              onSalvage={() => {
-                onSalvage(picked.id)
-                setPicked(null)
-              }}
+              onSalvage={
+                picked.from === "bag"
+                  ? () => {
+                      onSalvage(picked.item.id)
+                      setPicked(null)
+                    }
+                  : undefined
+              }
               onClear={() => setPicked(null)}
             />
           )}
@@ -180,10 +191,16 @@ export function GearPanel({
                     key={item.id}
                     type="button"
                     data-testid={`bag-${item.id}`}
-                    onClick={() => setPicked((current) => (current?.id === item.id ? null : item))}
+                    onClick={() =>
+                      setPicked((current) =>
+                        current?.from === "bag" && current.item.id === item.id
+                          ? null
+                          : { item, from: "bag" },
+                      )
+                    }
                     onMouseEnter={(event) => showTip(item, event.currentTarget)}
                     onMouseLeave={() => setTip(null)}
-                    className={`slot-cell relative ${raritySlotClass(item.rarity)} ${picked?.id === item.id ? "ring-2 ring-gold" : ""}`}
+                    className={`slot-cell relative ${raritySlotClass(item.rarity)} ${picked?.from === "bag" && picked.item.id === item.id ? "ring-2 ring-gold" : ""}`}
                     aria-label={bagLabel(item, state.equipped)}
                   >
                     <ItemGlyph item={item} />
@@ -234,12 +251,14 @@ function SlotButton({
   slot,
   item,
   highlighted,
+  selected,
   upgrade,
   onClick,
 }: {
   slot: EquipSlot
   item: Item | null
   highlighted: boolean
+  selected: boolean
   upgrade: number
   onClick: () => void
 }) {
@@ -251,7 +270,7 @@ function SlotButton({
       data-testid={`slot-${slot}`}
       onClick={onClick}
       aria-label={item ? `${EQUIP_LABELS[slot]}: ${item.name}` : EQUIP_LABELS[slot]}
-      className={`slot-cell relative ${item ? raritySlotClass(item.rarity) : "slot-empty"} ${highlighted ? "slot-target" : ""}`}
+      className={`slot-cell relative ${item ? raritySlotClass(item.rarity) : "slot-empty"} ${highlighted ? "slot-target" : ""} ${selected ? "ring-2 ring-gold" : ""}`}
     >
       {item ? <ItemGlyph item={item} /> : <Icon className="size-5 text-bone/35 sm:size-6" />}
       {highlighted && upgrade > 0.4 && (
@@ -276,6 +295,7 @@ function ItemGlyph({ item }: { item: Item }) {
 function ItemCard({
   item,
   equipped,
+  worn,
   actionLabel,
   onAction,
   onSalvage,
@@ -283,13 +303,14 @@ function ItemCard({
 }: {
   item: Item
   equipped: Equipped
+  worn?: boolean
   actionLabel: string
   onAction: () => void
-  onSalvage: () => void
+  onSalvage?: () => void
   onClear: () => void
 }) {
   return (
-    <div className={`rounded-xl p-3 ring-1 ${raritySlotClass(item.rarity)}`}>
+    <div className={`rounded-xl p-3 ring-1 ${raritySlotClass(item.rarity)}`} data-testid="item-card">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className={`font-display text-sm ${rarityInkClass(item.rarity)}`}>{item.name}</p>
@@ -300,15 +321,22 @@ function ItemCard({
         </Button>
       </div>
       <div className="mt-2">
-        <ItemCompare item={item} equipped={equipped} />
+        <ItemCompare item={item} equipped={equipped} worn={worn} />
       </div>
       <div className="mt-3 flex gap-2">
-        <Button type="button" className="h-10 flex-1 font-display" onClick={onAction}>
+        <Button
+          type="button"
+          className="h-10 flex-1 font-display"
+          data-testid={worn ? "unequip-picked" : "equip-picked"}
+          onClick={onAction}
+        >
           {actionLabel}
         </Button>
-        <Button type="button" variant="outline" className="h-10 font-display" onClick={onSalvage}>
-          Распылить
-        </Button>
+        {onSalvage && (
+          <Button type="button" variant="outline" className="h-10 font-display" onClick={onSalvage}>
+            Распылить
+          </Button>
+        )}
       </div>
     </div>
   )
