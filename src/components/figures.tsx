@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react"
-import { berserkerFrame } from "../game/berserker.ts"
+import { BERSERKER_FRAME_COUNT, berserkerFrame } from "../game/berserker.ts"
 import type { BeastKind } from "../game/types.ts"
-import { BERSERKER_FRAME_URLS } from "./berserkerFrames.ts"
+import {
+  BERSERKER_SHEET_FRAME_HEIGHT,
+  BERSERKER_SHEET_FRAME_WIDTH,
+  BERSERKER_SHEET_URL,
+} from "./berserkerFrames.ts"
 
 export function Berserker({
   lastHitAt,
@@ -21,6 +25,11 @@ export function Berserker({
   const [frame, setFrame] = useState(0)
 
   useEffect(() => {
+    const preload = new Image()
+    preload.src = BERSERKER_SHEET_URL
+  }, [])
+
+  useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     let raf = 0
     const loop = () => {
@@ -32,24 +41,29 @@ export function Berserker({
     return () => cancelAnimationFrame(raf)
   }, [lastHitAt, nextHitAt, intervalMs])
 
-  const src = BERSERKER_FRAME_URLS[frame] ?? BERSERKER_FRAME_URLS[0]
+  const box = large ? "h-56 sm:h-72" : compact ? "h-28 sm:h-32" : "h-44 sm:h-56"
 
   return (
     <div key={hurtKey} className={hurtKey && hurtKey > 0 ? "player-flinch" : undefined}>
-      <img
-        src={src}
-        alt=""
-        aria-hidden="true"
+      <div
+        className={`relative overflow-hidden ${box}`}
+        style={{ aspectRatio: `${BERSERKER_SHEET_FRAME_WIDTH} / ${BERSERKER_SHEET_FRAME_HEIGHT}` }}
         data-testid="berserker"
         data-frame={frame}
-        className={
-          large
-            ? "h-56 w-auto max-w-[18rem] sm:h-72"
-            : compact
-              ? "h-28 w-auto max-w-[9rem] sm:h-32"
-              : "h-44 w-auto max-w-[13rem] sm:h-56"
-        }
-      />
+      >
+        <img
+          src={BERSERKER_SHEET_URL}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          decoding="async"
+          className="absolute top-0 left-0 h-full max-w-none"
+          style={{
+            width: `${BERSERKER_FRAME_COUNT * 100}%`,
+            transform: `translate3d(-${(frame / BERSERKER_FRAME_COUNT) * 100}%, 0, 0)`,
+          }}
+        />
+      </div>
     </div>
   )
 }
