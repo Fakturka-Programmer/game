@@ -40,18 +40,15 @@ export const INVENTORY_CAP = 24
 export const LOOT_TOAST_MS = 3200
 
 /**
- * One Bernoulli trial per kill. Fight length and floor do not enter.
+ * Trash is the item printer: one Bernoulli trial per farm kill.
+ * Bosses drop dust, never gear (see dust.ts).
  *
- *   P(drop | farm kill) = p
- *   E[kills until a piece] = 1/p
- *
- * p = 8% → about one item every 12–13 trash kills on 1-1 and 1-6 alike.
- * Sitting on a single mob for ten minutes still yields at most one roll,
- * when it dies. Bosses always drop one piece; a second roll is a lower
- * static chance, also independent of how long the boss lived.
+ * p = 18% → about one piece every 5–6 rats. That is the alternative to
+ * killing a 3.5×-HP boss for a dust burst toward the forge.
  */
-export const FARM_DROP_CHANCE = 0.08
-export const BOSS_SECOND_DROP_CHANCE = 0.14
+export const FARM_DROP_CHANCE = 0.18
+/** Boss HP is this many farm HP; dust EV uses the same ratio. */
+export const BOSS_HP_RATIO = 3.5
 
 export const RARITY_MULT: Record<Rarity, number> = {
   grey: 1,
@@ -102,7 +99,7 @@ export function attacksPerSecond(level: number, haste = 0): number {
 export function enemyMaxHp(floor: number, boss: boolean): number {
   const safe = Math.max(1, floor)
   const farm = Math.round(48 * TIER_GROWTH ** (safe - 1))
-  return boss ? Math.round(farm * 3.5) : farm
+  return boss ? Math.round(farm * BOSS_HP_RATIO) : farm
 }
 
 export function goldReward(floor: number, boss: boolean): number {
@@ -152,6 +149,6 @@ export function expectedKillsPerFarmDrop(): number {
   return 1 / FARM_DROP_CHANCE
 }
 
-export function dropChance(boss: boolean): number {
-  return boss ? 1 : FARM_DROP_CHANCE
+export function dropChance(): number {
+  return FARM_DROP_CHANCE
 }

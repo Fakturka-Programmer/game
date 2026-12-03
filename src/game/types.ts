@@ -72,9 +72,10 @@ export type LootFilter = {
 
 export type LootToast = {
   id: number
-  item: Item
+  item: Item | null
   droppedAt: number
   salvagedDust?: number
+  bossDust?: number
 }
 
 export type GameState = {
