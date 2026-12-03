@@ -29,7 +29,7 @@ import {
   targetSlot,
 } from "./items.ts"
 import { dropLuck, pickRarity } from "./rarity.ts"
-import { berserkerPostKillDelayMs } from "./berserker.ts"
+import { berserkerPostKillDelayMs, reviveReadyAt } from "./berserker.ts"
 import { playerCombat } from "./stats.ts"
 import { pickEnemyKind } from "./world.ts"
 import type { EquipSlot, GameState, Item, Rarity, UpgradeId } from "./types.ts"
@@ -66,6 +66,7 @@ export function freshState(rng: Rng = Math.random): GameState {
     playerHp: playerMaxHp(0),
     levels: { attack: 0, health: 0, attackSpeed: 0, critChance: 0, critDamage: 0 },
     lastHitAt: 0,
+    fatalAt: 0,
     nextPlayerHitAt: 0,
     nextEnemyHitAt: 0,
     kills: 0,
@@ -142,9 +143,13 @@ function buy(state: GameState, id: UpgradeId): GameState {
   const levels = { ...state.levels, [id]: level + 1 }
   let playerHp = state.playerHp
   if (id === "health") {
-    const gained = playerMaxHp(level + 1) - playerMaxHp(level)
-    const maxHp = playerCombat({ ...state, levels }).maxHp
-    playerHp = Math.min(maxHp, playerHp + gained)
+    if (state.fatalAt > 0 || playerHp <= 0) {
+      playerHp = 0
+    } else {
+      const gained = playerMaxHp(level + 1) - playerMaxHp(level)
+      const maxHp = playerCombat({ ...state, levels }).maxHp
+      playerHp = Math.min(maxHp, playerHp + gained)
+    }
   }
   return { ...state, gold: state.gold - cost, levels, playerHp }
 }
@@ -200,20 +205,22 @@ function spawn(
     nextEnemyHitAt: now + enemyInterval(floor, fightingBoss),
     floats: [],
     playerHp: extra.playerHp ?? combat.maxHp,
+    fatalAt: extra.fatalAt ?? 0,
   }
 }
 
 function challengeBoss(state: GameState, now: number, rng: Rng): GameState {
-  if (state.fightingBoss) return state
+  if (state.fightingBoss || state.fatalAt > 0) return state
   return spawn(state, state.floor, true, now, rng)
 }
 
 function retreatBoss(state: GameState, now: number, rng: Rng): GameState {
-  if (!state.fightingBoss) return state
+  if (!state.fightingBoss || state.fatalAt > 0) return state
   return spawn(state, state.floor, false, now, rng, { notice: null })
 }
 
 function travel(state: GameState, floor: number, now: number, rng: Rng): GameState {
+  if (state.fatalAt > 0) return state
   const dest = Math.max(1, Math.min(state.clearedFloor, Math.floor(floor)))
   if (dest === state.floor && !state.fightingBoss) return state
   return spawn(state, dest, false, now, rng, { notice: null, nextBoss: false })
@@ -221,6 +228,10 @@ function travel(state: GameState, floor: number, now: number, rng: Rng): GameSta
 
 function tick(state: GameState, now: number, rng: Rng): GameState {
   let next = expireLootToasts(state, now)
+  if (next.fatalAt > 0) {
+    if (now >= reviveReadyAt(next.fatalAt)) return finishRevive(next, now, rng)
+    return next
+  }
   const combat = playerCombat(next)
   if (next.nextPlayerHitAt === 0) {
     next = { ...next, nextPlayerHitAt: now + combat.interval }
@@ -228,8 +239,8 @@ function tick(state: GameState, now: number, rng: Rng): GameState {
   if (next.nextEnemyHitAt === 0) {
     next = { ...next, nextEnemyHitAt: now + enemyInterval(next.floor, next.fightingBoss) }
   }
-  if (now >= next.nextPlayerHitAt) next = strike(next, now, rng)
-  if (now >= next.nextEnemyHitAt && next.playerHp > 0) next = enemyStrike(next, now, rng)
+  if (now >= next.nextPlayerHitAt && next.playerHp > 0) next = strike(next, now, rng)
+  if (now >= next.nextEnemyHitAt && next.playerHp > 0) next = enemyStrike(next, now)
   return next
 }
 
@@ -393,7 +404,7 @@ function craftItem(state: GameState, rarity: Rarity, tier: number, now: number, 
   }
 }
 
-function enemyStrike(state: GameState, now: number, rng: Rng): GameState {
+function enemyStrike(state: GameState, now: number): GameState {
   const combat = playerCombat(state)
   const amount = incomingDamage(enemyDamage(state.floor, state.fightingBoss), combat.armor)
   const playerHp = state.playerHp - amount
@@ -408,24 +419,25 @@ function enemyStrike(state: GameState, now: number, rng: Rng): GameState {
     ),
   }
   if (playerHp > 0) return hit
-  if (state.fightingBoss) {
-    return spawn(hit, state.floor, false, now, rng, {
-      playerHp: combat.maxHp,
-      notice: "Босс вас сбил. Снова фарм этого этапа.",
-    })
-  }
-  return recoverFarm(hit, now)
+  return { ...hit, playerHp: 0, fatalAt: now }
 }
 
-function recoverFarm(state: GameState, now: number): GameState {
+function finishRevive(state: GameState, now: number, rng: Rng): GameState {
   const combat = playerCombat(state)
+  if (state.fightingBoss) {
+    return spawn(state, state.floor, false, now, rng, {
+      playerHp: combat.maxHp,
+      fatalAt: 0,
+      notice: null,
+    })
+  }
   return {
     ...state,
     playerHp: combat.maxHp,
+    fatalAt: 0,
     nextPlayerHitAt: now + spawnEngageDelayMs(combat.interval),
     nextEnemyHitAt: now + enemyInterval(state.floor, false),
     floats: [],
-    notice: "Вас сбили. Зверь ещё жив.",
   }
 }
 
@@ -455,6 +467,9 @@ function applyHpDelta(state: GameState, patch: Pick<GameState, "equipped" | "inv
   const before = gearTotals(state.equipped).hp
   const after = gearTotals(patch.equipped).hp
   const maxHp = playerCombat({ ...state, equipped: patch.equipped }).maxHp
+  if (state.fatalAt > 0 || state.playerHp <= 0) {
+    return { ...state, ...patch, playerHp: 0 }
+  }
   const playerHp = Math.max(1, Math.min(maxHp, state.playerHp + (after - before)))
   return { ...state, ...patch, playerHp }
 }

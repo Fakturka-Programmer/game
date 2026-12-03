@@ -10,7 +10,7 @@ import {
 import { ru } from "./content.ts"
 import { bossDustRange, emptyLootFilter } from "./dust.ts"
 import { emptyEquipped, meanItem } from "./items.ts"
-import { berserkerPostKillDelayMs } from "./berserker.ts"
+import { berserkerPostKillDelayMs, reviveReadyAt } from "./berserker.ts"
 import { playerCombat } from "./stats.ts"
 import { freshState, reduce } from "./reducer.ts"
 import { biomeOf, describeEnemy, FOREST, poolOf, waveOf } from "./world.ts"
@@ -136,7 +136,7 @@ describe("boss", () => {
     expect(second.state.fightingBoss).toBe(true)
   })
 
-  it("sends a lost boss fight back to farming the same stage", () => {
+  it("sends a lost boss fight back to farming the same stage after revive", () => {
     const start = {
       ...reduce(freshState(), { type: "challenge-boss", now: 10 }, calm),
       playerHp: 1,
@@ -144,10 +144,15 @@ describe("boss", () => {
       nextEnemyHitAt: 50,
     }
     const dead = reduce(start, { type: "tick", now: 50 }, calm)
-    expect(dead.fightingBoss).toBe(false)
-    expect(dead.floor).toBe(1)
-    expect(dead.playerHp).toBe(playerMaxHp(0))
-    expect(dead.notice).toContain("фарм")
+    expect(dead.fightingBoss).toBe(true)
+    expect(dead.playerHp).toBe(0)
+    expect(dead.fatalAt).toBe(50)
+    const revived = reduce(dead, { type: "tick", now: reviveReadyAt(50) }, calm)
+    expect(revived.fightingBoss).toBe(false)
+    expect(revived.floor).toBe(1)
+    expect(revived.playerHp).toBe(playerMaxHp(0))
+    expect(revived.fatalAt).toBe(0)
+    expect(revived.enemyHp).toBe(enemyMaxHp(1, false))
   })
 
   it("lets you leave a boss without dying", () => {
@@ -192,8 +197,32 @@ describe("fight", () => {
     expect(dead.fightingBoss).toBe(false)
     expect(dead.enemyHp).toBe(20)
     expect(dead.enemyKind).toBe(start.enemyKind)
-    expect(dead.playerHp).toBe(playerMaxHp(0))
-    expect(dead.notice).toContain("жив")
+    expect(dead.playerHp).toBe(0)
+    expect(dead.fatalAt).toBe(50)
+    const stillDown = reduce(dead, { type: "tick", now: 80 }, calm)
+    expect(stillDown.playerHp).toBe(0)
+    expect(stillDown.enemyHp).toBe(20)
+    expect(stillDown.nextEnemyHitAt).toBe(dead.nextEnemyHitAt)
+    const revived = reduce(dead, { type: "tick", now: reviveReadyAt(50) }, calm)
+    expect(revived.playerHp).toBe(playerMaxHp(0))
+    expect(revived.enemyHp).toBe(20)
+    expect(revived.enemyKind).toBe(start.enemyKind)
+    expect(revived.fatalAt).toBe(0)
+  })
+
+  it("does not let the pack swing while you are down", () => {
+    const start = {
+      ...freshState(),
+      playerHp: 1,
+      enemyHp: 20,
+      nextPlayerHitAt: 9_000,
+      nextEnemyHitAt: 50,
+    }
+    const dead = reduce(start, { type: "tick", now: 50 }, calm)
+    const later = reduce(dead, { type: "tick", now: 50 + 1_000 }, calm)
+    expect(later.playerHp).toBe(0)
+    expect(later.enemyHp).toBe(20)
+    expect(later.kills).toBe(0)
   })
 })
 

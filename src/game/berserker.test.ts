@@ -2,14 +2,22 @@ import { describe, expect, it } from "vitest"
 import { BASE_SWING_MS, MIN_SWING_MS } from "./balance.ts"
 import {
   BERSERKER_BASE_FPS,
+  BERSERKER_DEATH_FRAME_COUNT,
   BERSERKER_FRAME_COUNT,
   BERSERKER_HIT_FRAME,
   BERSERKER_IDLE_FRAME_COUNT,
+  DEATH_WINDUP_MS,
+  YOU_DIED_MS,
+  berserkerDeathAnimMs,
   berserkerFps,
   berserkerFrame,
   berserkerFrameMs,
   berserkerIdleLoopMs,
   berserkerPostKillDelayMs,
+  deathFrame,
+  deathPhase,
+  reviveReadyAt,
+  youDiedSecondsLeft,
 } from "./berserker.ts"
 
 describe("berserker swing animation", () => {
@@ -105,5 +113,39 @@ describe("berserker swing animation", () => {
       ),
     ).toBe(0)
     expect(berserkerFrame(nextHit, nextHit, nextHit + interval, interval)).toBe(BERSERKER_HIT_FRAME)
+  })
+})
+
+describe("berserker death animation", () => {
+  const fatal = 10_000
+  const collapse = berserkerDeathAnimMs()
+
+  it("waits a beat, then plays the collapse at 8 fps", () => {
+    expect(BERSERKER_DEATH_FRAME_COUNT).toBe(8)
+    expect(collapse).toBe(1000)
+    expect(deathPhase(fatal, fatal)).toBe("windup")
+    expect(deathPhase(fatal, fatal + DEATH_WINDUP_MS - 1)).toBe("windup")
+    expect(deathPhase(fatal, fatal + DEATH_WINDUP_MS)).toBe("dying")
+    expect(deathFrame(fatal, fatal + DEATH_WINDUP_MS)).toBe(0)
+    expect(deathFrame(fatal, fatal + DEATH_WINDUP_MS + collapse - 1)).toBe(
+      BERSERKER_DEATH_FRAME_COUNT - 1,
+    )
+  })
+
+  it("holds the last frame through the you-died countdown", () => {
+    const downAt = fatal + DEATH_WINDUP_MS + collapse
+    expect(deathPhase(fatal, downAt)).toBe("down")
+    expect(deathFrame(fatal, downAt)).toBe(BERSERKER_DEATH_FRAME_COUNT - 1)
+    expect(youDiedSecondsLeft(fatal, downAt)).toBe(5)
+    expect(youDiedSecondsLeft(fatal, downAt + YOU_DIED_MS - 1)).toBe(1)
+  })
+
+  it("plays the collapse backwards to stand back up", () => {
+    const reviveAt = fatal + DEATH_WINDUP_MS + collapse + YOU_DIED_MS
+    expect(deathPhase(fatal, reviveAt)).toBe("reviving")
+    expect(deathFrame(fatal, reviveAt)).toBe(BERSERKER_DEATH_FRAME_COUNT - 1)
+    expect(deathFrame(fatal, reviveAt + collapse - 1)).toBe(0)
+    expect(reviveReadyAt(fatal)).toBe(reviveAt + collapse)
+    expect(deathPhase(fatal, reviveReadyAt(fatal))).toBe("alive")
   })
 })

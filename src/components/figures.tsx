@@ -1,12 +1,18 @@
 import { useEffect, useState } from "react"
 import {
+  BERSERKER_DEATH_FRAME_COUNT,
   BERSERKER_FRAME_COUNT,
   BERSERKER_IDLE_FRAME_COUNT,
   berserkerFrame,
   berserkerIdleLoopMs,
+  deathFrame,
+  deathPhase,
 } from "../game/berserker.ts"
 import type { BeastKind } from "../game/types.ts"
 import {
+  BERSERKER_DEATH_FRAME_HEIGHT,
+  BERSERKER_DEATH_FRAME_WIDTH,
+  BERSERKER_DEATH_SHEET_URL,
   BERSERKER_IDLE_SHEET_URL,
   BERSERKER_SHEET_FRAME_HEIGHT,
   BERSERKER_SHEET_FRAME_WIDTH,
@@ -18,6 +24,7 @@ export function Berserker({
   lastHitAt = 0,
   nextHitAt = 0,
   intervalMs = 1000,
+  fatalAt = 0,
   hurtKey,
   large = false,
   compact = false,
@@ -26,39 +33,57 @@ export function Berserker({
   lastHitAt?: number
   nextHitAt?: number
   intervalMs?: number
+  fatalAt?: number
   hurtKey?: number
   large?: boolean
   compact?: boolean
 }) {
   const idle = pose === "idle"
   const [frame, setFrame] = useState(0)
+  const [now, setNow] = useState(() => Date.now())
+  const phase = idle ? "alive" : deathPhase(fatalAt, now)
+  const collapsing = phase === "dying" || phase === "down" || phase === "reviving"
 
   useEffect(() => {
     if (idle) return
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     let raf = 0
     const loop = () => {
-      const next = berserkerFrame(Date.now(), lastHitAt, nextHitAt, intervalMs)
-      setFrame((current) => (current === next ? current : next))
+      const t = Date.now()
+      setNow((current) => (current === t ? current : t))
+      const life = deathPhase(fatalAt, t)
+      if (life === "dying" || life === "down" || life === "reviving") {
+        const next = deathFrame(fatalAt, t)
+        setFrame((current) => (current === next ? current : next))
+      } else if (life === "alive") {
+        const next = berserkerFrame(t, lastHitAt, nextHitAt, intervalMs)
+        setFrame((current) => (current === next ? current : next))
+      }
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [idle, lastHitAt, nextHitAt, intervalMs])
+  }, [idle, lastHitAt, nextHitAt, intervalMs, fatalAt])
 
   const box = large ? "h-56 sm:h-72" : compact ? "h-28 sm:h-32" : "h-44 sm:h-56"
-  const frames = idle ? BERSERKER_IDLE_FRAME_COUNT : BERSERKER_FRAME_COUNT
+  const frames = idle ? BERSERKER_IDLE_FRAME_COUNT : collapsing ? BERSERKER_DEATH_FRAME_COUNT : BERSERKER_FRAME_COUNT
+  const shown = collapsing ? deathFrame(fatalAt, now) : frame
+  const frameWidth = collapsing ? BERSERKER_DEATH_FRAME_WIDTH : BERSERKER_SHEET_FRAME_WIDTH
+  const frameHeight = collapsing ? BERSERKER_DEATH_FRAME_HEIGHT : BERSERKER_SHEET_FRAME_HEIGHT
+  const sheet = idle ? BERSERKER_IDLE_SHEET_URL : collapsing ? BERSERKER_DEATH_SHEET_URL : BERSERKER_SHEET_URL
+  const flinch = Boolean(hurtKey && hurtKey > 0 && phase !== "dying" && phase !== "down" && phase !== "reviving")
 
   return (
-    <div key={hurtKey} className={hurtKey && hurtKey > 0 ? "player-flinch" : undefined}>
+    <div key={hurtKey} className={flinch ? "player-flinch" : undefined}>
       <div
         className={`relative overflow-hidden ${box}`}
-        style={{ aspectRatio: `${BERSERKER_SHEET_FRAME_WIDTH} / ${BERSERKER_SHEET_FRAME_HEIGHT}` }}
-        data-testid={idle ? "berserker-idle" : "berserker"}
-        data-frame={idle ? undefined : frame}
+        style={{ aspectRatio: `${frameWidth} / ${frameHeight}` }}
+        data-testid={idle ? "berserker-idle" : collapsing ? "berserker-death" : "berserker"}
+        data-frame={idle ? undefined : shown}
+        data-death-phase={idle ? undefined : phase}
       >
         <img
-          src={idle ? BERSERKER_IDLE_SHEET_URL : BERSERKER_SHEET_URL}
+          src={sheet}
           alt=""
           aria-hidden="true"
           draggable={false}
@@ -74,7 +99,7 @@ export function Berserker({
                 }
               : {
                   width: `${frames * 100}%`,
-                  transform: `translate3d(-${(frame / frames) * 100}%, 0, 0)`,
+                  transform: `translate3d(-${(shown / frames) * 100}%, 0, 0)`,
                 }
           }
         />
