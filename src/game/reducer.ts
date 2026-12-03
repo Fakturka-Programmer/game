@@ -1,6 +1,5 @@
 import {
   UPGRADE_CAPS,
-  BOSS_SECOND_DROP_CHANCE,
   INVENTORY_CAP,
   LOOT_TOAST_MS,
   dropChance,
@@ -18,6 +17,7 @@ import {
   canCraftRarity,
   craftCost,
   emptyLootFilter,
+  rollBossDust,
   salvageDust,
   shouldAutoSalvage,
 } from "./dust.ts"
@@ -270,18 +270,11 @@ function collectDrops(state: GameState, now: number, rng: Rng): Pick<
       serial,
       pickGearSlot(rng),
       state.floor,
-      pickRarity(state.floor, state.fightingBoss, dropLuck(state.levels), rng),
+      pickRarity(state.floor, false, dropLuck(state.levels), rng),
       rng,
     )
     serial += 1
     rolled.push(item)
-  }
-
-  if (state.fightingBoss) {
-    rollOne()
-    if (rng() < BOSS_SECOND_DROP_CHANCE) rollOne()
-  } else if (rng() < dropChance(false)) {
-    rollOne()
   }
 
   let inventory = state.inventory
@@ -289,6 +282,16 @@ function collectDrops(state: GameState, now: number, rng: Rng): Pick<
   const kept: Item[] = []
   const toasts: GameState["lootToasts"] = []
   let discarded = false
+
+  if (state.fightingBoss) {
+    const gained = rollBossDust(state.floor, dropLuck(state.levels), rng)
+    dust += gained
+    toasts.push({ id: serial, item: null, droppedAt: now, bossDust: gained })
+    serial += 1
+  } else if (rng() < dropChance()) {
+    rollOne()
+  }
+
   for (const item of rolled) {
     if (shouldAutoSalvage(item, state.equipped, state.lootFilter)) {
       const gained = salvageDust(item)

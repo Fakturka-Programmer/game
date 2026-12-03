@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   BASE_SWING_MS,
-  BOSS_SECOND_DROP_CHANCE,
+  BOSS_HP_RATIO,
   FARM_DROP_CHANCE,
   dropChance,
   enemyMaxHp,
@@ -98,21 +98,19 @@ describe("floor-tier treadmill", () => {
 describe("per-kill loot", () => {
   it("rolls a static farm chance that ignores floor and fight length", () => {
     expect(farmDropChance()).toBe(FARM_DROP_CHANCE)
-    expect(dropChance(false)).toBe(FARM_DROP_CHANCE)
-    expect(dropChance(true)).toBe(1)
-    expect(FARM_DROP_CHANCE).toBeGreaterThanOrEqual(0.06)
-    expect(FARM_DROP_CHANCE).toBeLessThanOrEqual(0.12)
+    expect(dropChance()).toBe(FARM_DROP_CHANCE)
+    expect(FARM_DROP_CHANCE).toBeGreaterThanOrEqual(0.15)
+    expect(FARM_DROP_CHANCE).toBeLessThanOrEqual(0.22)
   })
 
   it("waits a geometric number of kills, not minutes, for a farm piece", () => {
     expect(expectedKillsPerFarmDrop()).toBeCloseTo(1 / FARM_DROP_CHANCE, 8)
-    expect(expectedKillsPerFarmDrop()).toBeGreaterThan(8)
-    expect(expectedKillsPerFarmDrop()).toBeLessThan(17)
+    expect(expectedKillsPerFarmDrop()).toBeGreaterThan(4)
+    expect(expectedKillsPerFarmDrop()).toBeLessThan(8)
   })
 
-  it("keeps the boss extra roll below the guaranteed first piece", () => {
-    expect(BOSS_SECOND_DROP_CHANCE).toBeGreaterThan(FARM_DROP_CHANCE)
-    expect(BOSS_SECOND_DROP_CHANCE).toBeLessThan(0.25)
+  it("keeps boss HP at the ratio the dust model uses", () => {
+    expect(enemyMaxHp(1, true) / enemyMaxHp(1, false)).toBeCloseTo(BOSS_HP_RATIO, 5)
   })
 })
 

@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest"
+import { BOSS_HP_RATIO, FARM_DROP_CHANCE } from "./balance.ts"
 import {
   bagSalvageDust,
+  BOSS_DUST_FRACTION,
+  bossDustMean,
+  bossDustRange,
   craftCost,
   emptyLootFilter,
+  expectedFarmDropCraftValue,
+  farmItemEvDuringBoss,
+  rollBossDust,
   salvageDust,
   shouldAutoSalvage,
 } from "./dust.ts"
@@ -63,5 +70,44 @@ describe("loot filter", () => {
       meanItem(2, "armor", 2, "grey"),
     ]
     expect(bagSalvageDust(bag)).toBe(10 + 20)
+  })
+})
+
+describe("boss dust", () => {
+  it("pays a fraction of the farm item EV that fits in a 3.5× HP boss fight", () => {
+    const floor = 1
+    const farmEv = farmItemEvDuringBoss(floor)
+    expect(farmEv).toBeCloseTo(
+      FARM_DROP_CHANCE * BOSS_HP_RATIO * expectedFarmDropCraftValue(floor),
+      8,
+    )
+    expect(bossDustMean(floor)).toBe(Math.round(farmEv * BOSS_DUST_FRACTION))
+    expect(bossDustMean(floor)).toBeLessThan(farmEv)
+  })
+
+  it("keeps a 1-1 green craft as a multi-boss sink, not a two-kill printer", () => {
+    const { min, max, mean } = bossDustRange(1)
+    expect(mean).toBeGreaterThanOrEqual(50)
+    expect(mean).toBeLessThan(150)
+    expect(min).toBeGreaterThanOrEqual(30)
+    expect(max).toBeLessThan(220)
+    expect(min).toBeLessThan(mean)
+    expect(max).toBeGreaterThan(mean)
+    expect(craftCost("green", 1) / mean).toBeGreaterThan(8)
+    expect(craftCost("green", 1) / mean).toBeLessThan(20)
+  })
+
+  it("scales dust with floor so a later boss is not a 1-1 printer", () => {
+    expect(bossDustMean(2)).toBeGreaterThan(bossDustMean(1))
+    expect(bossDustMean(11)).toBeGreaterThan(bossDustMean(2))
+    expect(bossDustMean(11)).toBeLessThan(craftCost("green", 11))
+  })
+
+  it("rolls the same inclusive range on every kill, with no extra chance", () => {
+    const { min, max } = bossDustRange(1)
+    expect(rollBossDust(1, 1, () => 0)).toBe(min)
+    expect(rollBossDust(1, 1, () => 0.999999)).toBe(max)
+    expect(rollBossDust(1, 1, () => 0.5)).toBeGreaterThanOrEqual(min)
+    expect(rollBossDust(1, 1, () => 0.5)).toBeLessThanOrEqual(max)
   })
 })

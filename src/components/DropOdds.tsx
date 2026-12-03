@@ -1,12 +1,9 @@
 import { useState } from "react"
 import { createPortal } from "react-dom"
 import { CircleHelp } from "lucide-react"
-import {
-  BOSS_SECOND_DROP_CHANCE,
-  FARM_DROP_CHANCE,
-  expectedKillsPerFarmDrop,
-} from "../game/balance.ts"
-import { formatDecimal, stageTag } from "../game/content.ts"
+import { FARM_DROP_CHANCE, expectedKillsPerFarmDrop } from "../game/balance.ts"
+import { formatGold, formatDecimal, stageTag } from "../game/content.ts"
+import { bossDustRange } from "../game/dust.ts"
 import {
   dropLuck,
   formatDropChance,
@@ -23,7 +20,7 @@ export function DropOdds({ state }: { state: GameState }) {
   const [anchor, setAnchor] = useState({ top: 0, left: 0 })
   const luck = dropLuck(state.levels)
   const farm = rarityChances(state.floor, false, luck)
-  const boss = rarityChances(state.floor, true, luck)
+  const dust = bossDustRange(state.floor, luck)
 
   return (
     <span className="relative inline-flex">
@@ -58,7 +55,7 @@ export function DropOdds({ state }: { state: GameState }) {
             >
               <p className="font-display text-sm text-bone">Добыча · {stageTag(state.floor)}</p>
               <p className="mt-0.5 text-[11px] text-muted-foreground">
-                Шанс за убийство один на всех этажах. Долгий бой не даёт больше вещей — только редкость растёт глубже.
+                Вещи только с мобов. Босс — пыль для кузницы, без второго броска. Повтор того же босса тот же диапазон.
               </p>
               <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-xs">
                 <span className="text-muted-foreground">С моба</span>
@@ -66,16 +63,15 @@ export function DropOdds({ state }: { state: GameState }) {
                   {formatDropChance(FARM_DROP_CHANCE)} · ≈1 с {Math.round(expectedKillsPerFarmDrop())} убийств
                 </span>
                 <span className="text-muted-foreground">С босса</span>
-                <span className="tabular-nums text-bone" data-testid="odds-boss-rate">
-                  всегда + {formatDropChance(BOSS_SECOND_DROP_CHANCE)} вторая
+                <span className="tabular-nums text-gold" data-testid="odds-boss-rate">
+                  {formatGold(dust.min)}–{formatGold(dust.max)} пыли
                 </span>
               </div>
-              <div className="mt-2 grid grid-cols-[1fr_auto_auto] items-center gap-x-3 gap-y-1 text-xs">
+              <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-xs">
+                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Редкость с моба</span>
                 <span />
-                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Фарм</span>
-                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Босс</span>
                 {RARITIES.map((rarity) => (
-                  <OddsRow key={rarity} rarity={rarity} farm={farm[rarity]} boss={boss[rarity]} />
+                  <OddsRow key={rarity} rarity={rarity} farm={farm[rarity]} />
                 ))}
               </div>
               <p className="mt-2 text-[11px] text-muted-foreground">
@@ -89,24 +85,13 @@ export function DropOdds({ state }: { state: GameState }) {
   )
 }
 
-function OddsRow({
-  rarity,
-  farm,
-  boss,
-}: {
-  rarity: Rarity
-  farm: number
-  boss: number
-}) {
-  const locked = farm <= 0 && boss <= 0
+function OddsRow({ rarity, farm }: { rarity: Rarity; farm: number }) {
+  const locked = farm <= 0
   return (
     <>
       <span className={`font-display ${rarityInkClass(rarity)}`}>{RARITY_LABELS[rarity]}</span>
       <span className="tabular-nums text-bone" data-testid={`odds-farm-${rarity}`}>
         {locked ? `с ${rarityUnlockTag(rarity)}` : formatDropChance(farm)}
-      </span>
-      <span className="tabular-nums text-bone" data-testid={`odds-boss-${rarity}`}>
-        {locked ? "—" : formatDropChance(boss)}
       </span>
     </>
   )

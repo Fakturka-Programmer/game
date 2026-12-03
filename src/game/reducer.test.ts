@@ -8,7 +8,7 @@ import {
   upgradeCost,
 } from "./balance.ts"
 import { ru } from "./content.ts"
-import { emptyLootFilter } from "./dust.ts"
+import { bossDustRange, emptyLootFilter } from "./dust.ts"
 import { emptyEquipped, meanItem } from "./items.ts"
 import { playerCombat } from "./stats.ts"
 import { freshState, reduce } from "./reducer.ts"
@@ -46,6 +46,8 @@ describe("farm", () => {
     expect(state.floor).toBe(1)
     expect(state.fightingBoss).toBe(false)
     expect(state.gold).toBe(goldReward(1, false))
+    expect(state.inventory).toEqual([])
+    expect(state.dust).toBe(0)
   })
 
   it("pays for the first strength upgrade with farmed gold", () => {
@@ -214,11 +216,18 @@ describe("gear", () => {
     expect(later.lootToasts).toEqual([])
   })
 
-  it("always drops loot from the stage boss", () => {
-    const start = reduce(freshState(), { type: "challenge-boss", now: 10 }, calm)
-    const { state } = killCurrent(start, 10, calm)
-    expect(state.inventory.length).toBeGreaterThan(0)
-    expect(state.inventory[0]?.tier).toBe(1)
+  it("pays boss dust instead of gear, same range every kill", () => {
+    const { min, max } = bossDustRange(1)
+    const first = killCurrent(reduce(freshState(), { type: "challenge-boss", now: 10 }, calm), 10, calm)
+    const second = killCurrent(reduce(freshState(), { type: "challenge-boss", now: 10 }, greedy), 10, greedy)
+    expect(first.state.inventory).toEqual([])
+    expect(second.state.inventory).toEqual([])
+    expect(first.state.dust).toBeGreaterThanOrEqual(min)
+    expect(first.state.dust).toBeLessThanOrEqual(max)
+    expect(second.state.dust).toBeGreaterThanOrEqual(min)
+    expect(second.state.dust).toBeLessThanOrEqual(max)
+    expect(first.state.lootToasts[0]?.bossDust).toBe(first.state.dust)
+    expect(first.state.lootToasts[0]?.item).toBeNull()
   })
 
   it("keeps 1-2 drops on the 1-2 tier", () => {
