@@ -1,5 +1,6 @@
 import { DoorOpen, Skull } from "lucide-react"
 import { formatGold } from "../game/content.ts"
+import { xpToNextLevel } from "../game/progress.ts"
 import { playerCombat } from "../game/stats.ts"
 import { biomeName, biomeOf, chapterOf, waveOf } from "../game/world.ts"
 import type { GameState } from "../game/types.ts"
@@ -23,6 +24,8 @@ export function Hud({
   onTravel: (floor: number) => void
 }) {
   const maxHp = playerCombat(state).maxHp
+  const xpNeed = xpToNextLevel(state.heroLevel)
+  const xpPct = Math.max(0, Math.min(100, (state.xp / xpNeed) * 100))
 
   return (
     <header className="pointer-events-none relative z-20 flex flex-col gap-3 p-3 sm:p-4">
@@ -43,6 +46,15 @@ export function Hud({
           </p>
           <p className="mt-1 text-xs text-muted-foreground tabular-nums">
             HP {Math.max(0, Math.ceil(state.playerHp))} / {maxHp}
+          </p>
+          <p className="mt-2 text-[11px] tracking-wide text-muted-foreground uppercase">
+            Ур. <span className="font-display text-bone tabular-nums" data-testid="hero-level">{state.heroLevel}</span>
+          </p>
+          <div className="mt-1 h-1.5 w-40 max-w-full overflow-hidden rounded-full bg-black/50" data-testid="xp-bar">
+            <div className="h-full bg-ember" style={{ width: `${xpPct}%` }} />
+          </div>
+          <p className="mt-0.5 text-[10px] text-muted-foreground tabular-nums">
+            {state.xp} / {xpNeed} опыта
           </p>
         </div>
         <div className="pointer-events-auto rounded-xl bg-black/45 px-3 py-2 text-right ring-1 ring-white/10">

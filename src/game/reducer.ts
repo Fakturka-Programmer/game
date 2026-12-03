@@ -9,7 +9,6 @@ import {
   goldReward,
   incomingDamage,
   playerMaxHp,
-  upgradeCost,
 } from "./balance.ts"
 import { ru } from "./content.ts"
 import {
@@ -30,6 +29,7 @@ import {
 } from "./items.ts"
 import { dropLuck, pickRarity } from "./rarity.ts"
 import { berserkerPostKillDelayMs, deathPhase, hpWhileDown, reviveReadyAt } from "./berserker.ts"
+import { applyXp, skillCost, totalSkillPurchases, xpFromKill } from "./progress.ts"
 import { ratDeathDoneAt } from "./rat.ts"
 import { playerCombat } from "./stats.ts"
 import { pickEnemyKind } from "./world.ts"
@@ -58,6 +58,9 @@ type Rng = () => number
 export function freshState(rng: Rng = Math.random): GameState {
   return {
     gold: 0,
+    heroLevel: 1,
+    xp: 0,
+    skillPoints: 0,
     floor: 1,
     clearedFloor: 1,
     fightingBoss: false,
@@ -141,8 +144,8 @@ export function reduce(state: GameState, action: Action, rng: Rng = Math.random)
 function buy(state: GameState, id: UpgradeId): GameState {
   const level = state.levels[id]
   if (level >= UPGRADE_CAPS[id]) return state
-  const cost = upgradeCost(id, level)
-  if (state.gold < cost) return state
+  const cost = skillCost(totalSkillPurchases(state.levels))
+  if (state.skillPoints < cost) return state
   const levels = { ...state.levels, [id]: level + 1 }
   let playerHp = state.playerHp
   if (id === "health") {
@@ -154,7 +157,7 @@ function buy(state: GameState, id: UpgradeId): GameState {
       playerHp = Math.min(maxHp, playerHp + gained)
     }
   }
-  return { ...state, gold: state.gold - cost, levels, playerHp }
+  return { ...state, skillPoints: state.skillPoints - cost, levels, playerHp }
 }
 
 function spawnEngageDelayMs(interval: number): number {
@@ -279,9 +282,11 @@ function finishEnemyKill(state: GameState, now: number, rng: Rng): GameState {
   const drops = collectDrops(state, now, rng)
   const gold = state.gold + goldReward(state.floor, state.fightingBoss)
   const kills = state.kills + 1
+  const progress = applyXp(state, xpFromKill(state.floor, state.fightingBoss))
   const extra: Partial<GameState> = {
     gold,
     kills,
+    ...progress,
     lastHitAt: now,
     notice: drops.notice,
     inventory: drops.inventory,

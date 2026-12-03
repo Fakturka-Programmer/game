@@ -80,6 +80,9 @@ export type LootToast = {
 
 export type GameState = {
   gold: number
+  heroLevel: number
+  xp: number
+  skillPoints: number
   floor: number
   clearedFloor: number
   fightingBoss: boolean
