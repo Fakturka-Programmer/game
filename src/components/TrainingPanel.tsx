@@ -2,6 +2,7 @@ import { Gauge, Heart, Sparkles, Swords, Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { formatGold, nextUpgradeCost, UPGRADES } from "../game/content.ts"
 import { UPGRADE_CAPS } from "../game/balance.ts"
+import { playerCombat } from "../game/stats.ts"
 import type { GameState, UpgradeId } from "../game/types.ts"
 import { LiveSheet } from "./LiveSheet.tsx"
 import { Berserker } from "./figures.tsx"
@@ -35,7 +36,13 @@ export function TrainingPanel({
       <div className="grid min-h-0 flex-1 gap-4 p-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div className="hidden flex-col items-center justify-center lg:flex">
           <p className="mb-2 font-display text-sm text-muted-foreground">Тренировка берсерка</p>
-          <Berserker swingKey={state.hitSerial} hurtKey={state.hurtSerial} large />
+          <Berserker
+            lastHitAt={state.lastHitAt}
+            nextHitAt={state.nextPlayerHitAt}
+            intervalMs={playerCombat(state).interval}
+            hurtKey={state.hurtSerial}
+            large
+          />
         </div>
 
         <div className="flex flex-col gap-2">

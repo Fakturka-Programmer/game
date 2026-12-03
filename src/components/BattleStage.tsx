@@ -35,7 +35,13 @@ export function BattleStage({ state, compact = false }: { state: GameState; comp
               <div className="h-full bg-[oklch(0.72_0.17_145)]" style={{ width: `${playerPct}%` }} />
             </div>
           </div>
-          <Berserker swingKey={state.hitSerial} hurtKey={state.hurtSerial} compact={compact} />
+          <Berserker
+            lastHitAt={state.lastHitAt}
+            nextHitAt={state.nextPlayerHitAt}
+            intervalMs={playerCombat(state).interval}
+            hurtKey={state.hurtSerial}
+            compact={compact}
+          />
         </div>
 
         <div className="relative flex flex-col items-center">

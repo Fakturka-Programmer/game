@@ -136,17 +136,6 @@
   }
 }
 
-@keyframes axe-swing {
-  0% { transform: rotate(16deg); }
-  40% { transform: rotate(-58deg); }
-  100% { transform: rotate(6deg); }
-}
-
-.axe-swing {
-  transform-box: view-box;
-  animation: axe-swing 280ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
 @keyframes beast-flinch {
   0% { transform: translateX(0); }
   35% { transform: translateX(8px); }
@@ -328,7 +317,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .axe-swing,
   .beast-flinch,
   .player-flinch,
   .dmg-float,
