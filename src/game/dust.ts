@@ -13,8 +13,9 @@ import type { Equipped, Item, LootFilter, Rarity } from "./types.ts"
  *   5  grey 1-2  → 1 grey 1-1
  *
  * Higher floors pay more dust per piece; same-tier craft still wants ten
- * of that rarity. Filter rules are OR: a grey mark salvages every grey,
- * "worse than worn" salvages a green +3 boot when you already wear +4.
+ * of that rarity. Filter rules eat junk only: an upgrade versus worn
+ * (or an empty slot) is never auto-salvaged. A grey mark then dusts
+ * other greys; "worse than worn" also dusts a weak green.
  */
 
 export const DUST_RARITY_BASE: Record<Rarity, number> = {
@@ -70,9 +71,11 @@ export function bagSalvageDust(items: Pick<Item, "rarity" | "tier">[]): number {
 }
 
 export function shouldAutoSalvage(item: Item, equipped: Equipped, filter: LootFilter): boolean {
+  const verdict = compareVerdict(compareToEquipped(item, equipped).score)
+  if (verdict === "up") return false
   if (filter.salvageRarities[item.rarity]) return true
   if (!filter.salvageWorse) return false
-  return compareVerdict(compareToEquipped(item, equipped).score) === "down"
+  return verdict === "down"
 }
 
 export function canCraftRarity(rarity: Rarity, tier: number): boolean {

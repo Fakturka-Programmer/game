@@ -9,7 +9,7 @@ import {
 } from "./balance.ts"
 import { ru } from "./content.ts"
 import { bossDustRange, emptyLootFilter } from "./dust.ts"
-import { emptyEquipped, meanItem } from "./items.ts"
+import { emptyEquipped, fullSet, meanItem } from "./items.ts"
 import { berserkerPostKillDelayMs, deathDownStart, reviveReadyAt, YOU_DIED_MS } from "./berserker.ts"
 import { playerCombat } from "./stats.ts"
 import { freshState, reduce } from "./reducer.ts"
@@ -402,7 +402,18 @@ describe("loot filter and dust", () => {
     const filter = emptyLootFilter()
     filter.salvageRarities.grey = true
     filter.salvageRarities.green = true
-    const start = { ...freshState(), lootFilter: filter }
+    const equipped = fullSet(1, "red")
+    for (const slot of Object.keys(equipped) as (keyof typeof equipped)[]) {
+      const piece = equipped[slot]
+      if (!piece) continue
+      piece.attack = 999
+      piece.hp = 999
+      piece.armor = 99
+      piece.attackSpeed = 1
+      piece.critChance = 1
+      piece.critDamage = 5
+    }
+    const start = { ...freshState(), lootFilter: filter, equipped }
     const { state } = killCurrent(start, 0, greedy)
     expect(state.kills).toBe(1)
     expect(state.inventory).toEqual([])
