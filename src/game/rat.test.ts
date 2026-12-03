@@ -6,8 +6,10 @@ import {
   RAT_HIT_FRAME,
   RAT_IDLE_OFFSET,
   ratAttackFrame,
+  ratDeathDoneAt,
   ratDeathFrame,
   ratDeathMs,
+  RAT_DEATH_HOLD_MS,
   ratIdleFrame,
   ratSheetFrame,
 } from "./rat.ts"
@@ -42,6 +44,8 @@ describe("rat clips", () => {
     expect(ratDeathFrame(start, start)).toBe(RAT_DEATH_OFFSET)
     expect(ratDeathFrame(start, start + ratDeathMs())).toBe(RAT_DEATH_OFFSET + RAT_CLIP_FRAMES - 1)
     expect(ratDeathFrame(start, start + 10_000)).toBe(RAT_DEATH_OFFSET + RAT_CLIP_FRAMES - 1)
+    expect(ratDeathDoneAt(start) - start).toBe(ratDeathMs() + RAT_DEATH_HOLD_MS)
+    expect(ratDeathFrame(start, start + ratDeathMs() + 100)).toBe(RAT_DEATH_OFFSET + RAT_CLIP_FRAMES - 1)
   })
 
   it("idles while the berserker is down, and dies when the rat is down", () => {
