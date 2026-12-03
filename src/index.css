@@ -327,12 +327,49 @@
   animation-iteration-count: infinite;
 }
 
+.boss-fuse {
+  position: relative;
+  height: 0.55rem;
+  overflow: visible;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(243, 234, 220, 0.12);
+}
+
+.boss-fuse-rope {
+  position: relative;
+  height: 100%;
+  min-width: 0.4rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, oklch(0.42 0.08 55), oklch(0.72 0.17 48));
+  box-shadow: 0 0 10px oklch(0.72 0.17 48 / 0.45);
+}
+
+.boss-fuse-spark {
+  position: absolute;
+  right: -0.35rem;
+  top: 50%;
+  width: 0.7rem;
+  height: 0.7rem;
+  translate: 0 -50%;
+  border-radius: 999px;
+  background: radial-gradient(circle, oklch(0.92 0.18 85), oklch(0.7 0.2 40) 55%, transparent 70%);
+  box-shadow: 0 0 10px 3px oklch(0.72 0.19 48 / 0.7);
+  animation: boss-fuse-spark 0.35s ease-in-out infinite alternate;
+}
+
+@keyframes boss-fuse-spark {
+  from { transform: scale(0.85); opacity: 0.85; }
+  to { transform: scale(1.15); opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .beast-flinch,
   .player-flinch,
   .dmg-float,
   .loot-toast,
-  .berserker-idle-strip {
+  .berserker-idle-strip,
+  .boss-fuse-spark {
     animation: none;
   }
 }

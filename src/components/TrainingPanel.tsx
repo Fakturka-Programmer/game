@@ -1,4 +1,4 @@
-import { Gauge, Heart, Sparkles, Swords, Zap } from "lucide-react"
+import { Gauge, Heart, HeartPulse, Sparkles, Swords, Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { formatGold, nextUpgradeCost, UPGRADES } from "../game/content.ts"
 import { UPGRADE_CAPS } from "../game/balance.ts"
@@ -12,6 +12,7 @@ const ICONS: Record<UpgradeId, typeof Swords> = {
   attackSpeed: Gauge,
   critChance: Sparkles,
   critDamage: Zap,
+  healthRegen: HeartPulse,
 }
 
 export function TrainingPanel({

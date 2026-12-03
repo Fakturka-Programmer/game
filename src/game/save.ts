@@ -44,6 +44,7 @@ type Persisted = {
   unseenLoot: number
   dust?: number
   lootFilter?: LootFilter
+  bossStartedAt?: number
   savedAt: number
 }
 
@@ -97,6 +98,7 @@ export function writeSave(state: GameState): void {
     unseenLoot: state.unseenLoot,
     dust: state.dust,
     lootFilter: state.lootFilter,
+    bossStartedAt: fightingBoss ? state.bossStartedAt : 0,
     savedAt: Date.now(),
   }
   try {
@@ -160,6 +162,9 @@ function stateFromPersisted(data: Persisted): GameState {
     unseenLoot: Math.max(0, Math.floor(data.unseenLoot)),
     dust: Math.max(0, Math.floor(data.dust ?? 0)),
     lootFilter: data.lootFilter ?? emptyLootFilter(),
+    bossStartedAt: boss ? Math.max(0, data.bossStartedAt ?? 0) : 0,
+    noticeUntil: 0,
+    lastTickAt: 0,
   }
 }
 
@@ -206,6 +211,7 @@ function asPersisted(value: unknown): Persisted | null {
     unseenLoot: Math.max(0, asFinite(data.unseenLoot) ?? 0),
     dust: Math.max(0, asFinite(data.dust) ?? 0),
     lootFilter: asLootFilter(data.lootFilter),
+    bossStartedAt: asFinite(data.bossStartedAt) ?? undefined,
     savedAt,
   }
 }
@@ -242,6 +248,7 @@ function asLevels(value: unknown): Levels | null {
     attackSpeed: Math.max(0, Math.floor(asFinite(levels.attackSpeed) ?? 0)),
     critChance: Math.max(0, Math.floor(critChance)),
     critDamage: Math.max(0, Math.floor(critDamage)),
+    healthRegen: Math.max(0, Math.floor(asFinite(levels.healthRegen) ?? 0)),
   }
 }
 
@@ -301,6 +308,7 @@ function asItem(value: unknown): Item | null {
     attackSpeed: Math.max(0, attackSpeed),
     critChance: Math.max(0, critChance),
     critDamage: Math.max(0, critDamage),
+    healthRegen: Math.max(0, asFinite(data.healthRegen) ?? 0),
   }
 }
 

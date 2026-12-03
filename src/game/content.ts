@@ -4,6 +4,7 @@ import {
   critChance,
   critMultiplier,
   playerMaxHp,
+  healthRegen,
   UPGRADE_CAPS,
 } from "./balance.ts"
 import { skillCost, totalSkillPurchases } from "./progress.ts"
@@ -100,6 +101,22 @@ export const UPGRADES: UpgradeView[] = [
       return `×${base} +${formatDecimal(gear)}`
     },
   },
+  {
+    id: "healthRegen",
+    name: "Восстановление здоровья",
+    current: (state) =>
+      withGear(
+        `${formatDecimal(healthRegen(state.levels.healthRegen))}`,
+        gearTotals(state.equipped).healthRegen ?? 0,
+        " HP/с",
+      ),
+    next: (state) =>
+      withGear(
+        `${formatDecimal(healthRegen(state.levels.healthRegen + 1))}`,
+        gearTotals(state.equipped).healthRegen ?? 0,
+        " HP/с",
+      ),
+  },
 ]
 
 export function nextUpgradeCost(state: GameState, id: UpgradeId): number | null {
@@ -138,6 +155,12 @@ export function itemStatLines(item: ItemStats): StatLine[] {
       label: "Урон крита",
       text: `+${formatDecimal(item.critDamage)}`,
     })
+  if (item.healthRegen)
+    lines.push({
+      key: "healthRegen",
+      label: "Реген",
+      text: `+${formatDecimal(item.healthRegen)} HP/с`,
+    })
   return lines
 }
 
@@ -171,6 +194,12 @@ const COMPARE_STATS: { key: keyof ItemStats; label: string; display: (value: num
       display: (value) => Math.round(value * 100) / 100,
       suffix: "",
     },
+    {
+      key: "healthRegen",
+      label: "Реген",
+      display: (value) => Math.round(value * 100) / 100,
+      suffix: " HP/с",
+    },
   ]
 
 function signedStat(value: number, suffix: string): string {
@@ -185,8 +214,8 @@ export function itemCompareLines(item: ItemStats, worn: ItemStats | null): Compa
   const base = worn ?? ZERO_STATS
   const lines: CompareLine[] = []
   for (const stat of COMPARE_STATS) {
-    if (!item[stat.key] && !base[stat.key]) continue
-    const delta = stat.display(item[stat.key]) - stat.display(base[stat.key])
+    if (!(item[stat.key] ?? 0) && !(base[stat.key] ?? 0)) continue
+    const delta = stat.display(item[stat.key] ?? 0) - stat.display(base[stat.key] ?? 0)
     if (delta === 0) continue
     lines.push({
       key: stat.key,

@@ -5,6 +5,7 @@ import {
   attackDamage,
   critChance,
   critMultiplier,
+  healthRegen,
   enemyDamage,
   enemyInterval,
   enemyMaxHp,
@@ -26,6 +27,7 @@ export type PlayerCombat = {
   critMultiplier: number
   avgDamage: number
   dps: number
+  regen: number
   gear: ItemStats
 }
 
@@ -39,6 +41,7 @@ export function playerCombat(state: Pick<GameState, "levels" | "equipped">): Pla
   const multiplier = critMultiplier(state.levels.critDamage) + gear.critDamage
   const avgDamage = attack * (1 - chance) + attack * multiplier * chance
   const dps = avgDamage / (interval / 1000)
+  const regen = healthRegen(state.levels.healthRegen) + (gear.healthRegen ?? 0)
   return {
     attack,
     maxHp,
@@ -50,6 +53,7 @@ export function playerCombat(state: Pick<GameState, "levels" | "equipped">): Pla
     critMultiplier: multiplier,
     avgDamage,
     dps,
+    regen,
     gear,
   }
 }

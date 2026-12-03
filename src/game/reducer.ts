@@ -9,6 +9,8 @@ import {
   goldReward,
   incomingDamage,
   playerMaxHp,
+  BOSS_FAIL_NOTICE_MS,
+  BOSS_TIMER_MS,
 } from "./balance.ts"
 import { ru } from "./content.ts"
 import {
@@ -68,7 +70,7 @@ export function freshState(rng: Rng = Math.random): GameState {
     enemyKind: pickEnemyKind(1, rng),
     enemyHp: enemyMaxHp(1, false),
     playerHp: playerMaxHp(0),
-    levels: { attack: 0, health: 0, attackSpeed: 0, critChance: 0, critDamage: 0 },
+    levels: { attack: 0, health: 0, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0 },
     lastHitAt: 0,
     fatalAt: 0,
     lastEnemyHitAt: 0,
@@ -87,6 +89,9 @@ export function freshState(rng: Rng = Math.random): GameState {
     unseenLoot: 0,
     dust: 0,
     lootFilter: emptyLootFilter(),
+    bossStartedAt: 0,
+    noticeUntil: 0,
+    lastTickAt: 0,
   }
 }
 
@@ -133,7 +138,7 @@ export function reduce(state: GameState, action: Action, rng: Rng = Math.random)
       return { ...state, unseenLoot: 0 }
     case "dismiss":
       if (state.notice === null) return state
-      return { ...state, notice: null }
+      return { ...state, notice: null, noticeUntil: 0 }
     case "reset":
       return freshState(rng)
     default:
@@ -194,6 +199,11 @@ function spawn(
   const combat = playerCombat({ ...state, ...extra })
   const exclude = extra.enemyKind ? undefined : state.enemyKind
   const enemyKind = extra.enemyKind ?? pickEnemyKind(floor, rng, exclude)
+  const enteringBoss = fightingBoss && !state.fightingBoss
+  const stageChange = floor !== state.floor
+  const playerHp =
+    extra.playerHp ??
+    (enteringBoss || stageChange ? combat.maxHp : Math.min(combat.maxHp, state.playerHp))
   return {
     ...state,
     ...extra,
@@ -212,8 +222,9 @@ function spawn(
     lastEnemyHitAt: extra.lastEnemyHitAt ?? 0,
     enemyFatalAt: extra.enemyFatalAt ?? 0,
     floats: [],
-    playerHp: extra.playerHp ?? combat.maxHp,
+    playerHp,
     fatalAt: extra.fatalAt ?? 0,
+    bossStartedAt: fightingBoss ? extra.bossStartedAt ?? now : 0,
   }
 }
 
@@ -236,15 +247,24 @@ function travel(state: GameState, floor: number, now: number, rng: Rng): GameSta
 
 function tick(state: GameState, now: number, rng: Rng): GameState {
   let next = expireLootToasts(state, now)
+  next = expireNotice(next, now)
   if (next.fatalAt > 0) {
     next = recoverWhileDown(next, now, rng)
     if (now >= reviveReadyAt(next.fatalAt)) return finishRevive(next, now, rng)
-    return next
+    return { ...next, lastTickAt: now }
   }
   if (next.enemyFatalAt > 0) {
     if (now >= ratDeathDoneAt(next.enemyFatalAt)) return finishEnemyKill(next, now, rng)
-    return next
+    return { ...next, lastTickAt: now }
   }
+  if (
+    next.fightingBoss &&
+    next.bossStartedAt > 0 &&
+    now >= next.bossStartedAt + BOSS_TIMER_MS
+  ) {
+    return failBossTimer(next, now, rng)
+  }
+  next = applyRegen(next, now)
   const combat = playerCombat(next)
   if (next.nextPlayerHitAt === 0) {
     next = { ...next, nextPlayerHitAt: now + combat.interval }
@@ -254,7 +274,32 @@ function tick(state: GameState, now: number, rng: Rng): GameState {
   }
   if (now >= next.nextPlayerHitAt && next.playerHp > 0) next = strike(next, now, rng)
   if (now >= next.nextEnemyHitAt && next.playerHp > 0 && next.enemyHp > 0) next = enemyStrike(next, now)
-  return next
+  return { ...next, lastTickAt: now }
+}
+
+function expireNotice(state: GameState, now: number): GameState {
+  if (state.notice === null || state.noticeUntil <= 0 || now < state.noticeUntil) return state
+  return { ...state, notice: null, noticeUntil: 0 }
+}
+
+function applyRegen(state: GameState, now: number): GameState {
+  const combat = playerCombat(state)
+  if (combat.regen <= 0 || state.playerHp <= 0 || state.fatalAt > 0) {
+    return { ...state, lastTickAt: now }
+  }
+  const last = state.lastTickAt > 0 ? state.lastTickAt : now
+  const dt = Math.min(1_000, Math.max(0, now - last))
+  if (dt <= 0) return { ...state, lastTickAt: now }
+  const playerHp = Math.min(combat.maxHp, state.playerHp + combat.regen * (dt / 1000))
+  return { ...state, playerHp, lastTickAt: now }
+}
+
+function failBossTimer(state: GameState, now: number, rng: Rng): GameState {
+  return spawn(state, state.floor, false, now, rng, {
+    notice: "Не успел убить босса. Возврат на фарм.",
+    noticeUntil: now + BOSS_FAIL_NOTICE_MS,
+    nextBoss: false,
+  })
 }
 
 function strike(state: GameState, now: number, rng: Rng): GameState {

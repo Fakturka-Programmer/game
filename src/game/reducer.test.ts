@@ -5,6 +5,8 @@ import {
   enemyMaxHp,
   goldReward,
   playerMaxHp,
+  BOSS_FAIL_NOTICE_MS,
+  BOSS_TIMER_MS,
 } from "./balance.ts"
 import { skillCost, totalSkillPurchases } from "./progress.ts"
 import { ru } from "./content.ts"
@@ -96,6 +98,20 @@ describe("farm", () => {
     expect(spawned.enemyKind).not.toBe("rat")
   })
 
+  it("does not refill health after a farm kill", () => {
+    const start = {
+      ...freshState(),
+      enemyKind: "wolf" as const,
+      enemyHp: 1,
+      playerHp: 80,
+      nextPlayerHitAt: 50,
+      nextEnemyHitAt: 9_000,
+    }
+    const spawned = reduce(start, { type: "tick", now: 50 }, calm)
+    expect(spawned.kills).toBe(1)
+    expect(spawned.playerHp).toBe(80)
+  })
+
   it("still swaps a wolf on the killing blow", () => {
     const start = {
       ...freshState(),
@@ -132,6 +148,25 @@ describe("boss", () => {
     expect(boss.floor).toBe(1)
     expect(boss.enemyHp).toBe(enemyMaxHp(1, true))
     expect(describeEnemy(boss.enemyKind, true).boss).toBe(true)
+    expect(boss.bossStartedAt).toBe(1_000)
+    expect(boss.playerHp).toBe(playerCombat(boss).maxHp)
+  })
+
+  it("refills health when you walk onto the boss", () => {
+    const farm = { ...freshState(), playerHp: 40 }
+    const boss = reduce(farm, { type: "challenge-boss", now: 500 }, calm)
+    expect(boss.playerHp).toBe(playerCombat(boss).maxHp)
+  })
+
+  it("kicks you back to the same farm if the boss timer burns out", () => {
+    const start = reduce(freshState(), { type: "challenge-boss", now: 1_000 }, calm)
+    const fail = reduce(start, { type: "tick", now: 1_000 + BOSS_TIMER_MS }, calm)
+    expect(fail.fightingBoss).toBe(false)
+    expect(fail.floor).toBe(1)
+    expect(fail.notice).toMatch(/Не успел/)
+    expect(fail.noticeUntil).toBe(1_000 + BOSS_TIMER_MS + BOSS_FAIL_NOTICE_MS)
+    const gone = reduce(fail, { type: "tick", now: fail.noticeUntil }, calm)
+    expect(gone.notice).toBeNull()
   })
 
   it("keeps the in-flight swing when you challenge the boss mid-cycle", () => {
@@ -176,7 +211,7 @@ describe("boss", () => {
   it("keeps chaining a second boss", () => {
     const strong = {
       ...freshState(),
-      levels: { attack: 5, health: 4, attackSpeed: 4, critChance: 0, critDamage: 0 },
+      levels: { attack: 5, health: 4, attackSpeed: 4, critChance: 0, critDamage: 0, healthRegen: 0 },
       playerHp: playerMaxHp(4),
     }
     let state = reduce(strong, { type: "challenge-boss", now: 10 }, calm)
@@ -230,6 +265,19 @@ describe("fight", () => {
     const hit = reduce(ready, { type: "tick", now: 1_000 }, alwaysCrit)
     expect(hit.floats[0]?.crit).toBe(true)
     expect(hit.floats[0]?.amount).toBe(12)
+  })
+
+  it("regens health between hits from the berserker skill", () => {
+    const start = {
+      ...freshState(),
+      levels: { ...freshState().levels, healthRegen: 10 },
+      playerHp: 50,
+      lastTickAt: 1_000,
+      nextPlayerHitAt: 9_000,
+      nextEnemyHitAt: 9_000,
+    }
+    const later = reduce(start, { type: "tick", now: 2_000 }, calm)
+    expect(later.playerHp).toBeCloseTo(56, 5)
   })
 
   it("hurts the player on the timer without a player swing", () => {
@@ -372,7 +420,7 @@ describe("gear", () => {
       ...freshState(),
       floor: 6,
       enemyHp: enemyMaxHp(6, false),
-      levels: { attack: 6, health: 6, attackSpeed: 6, critChance: 0, critDamage: 0 },
+      levels: { attack: 6, health: 6, attackSpeed: 6, critChance: 0, critDamage: 0, healthRegen: 0 },
       playerHp: playerMaxHp(6),
     }
     const { state } = killCurrent(start, 0, greedy)

@@ -20,6 +20,7 @@ const nakedLevels: Levels = {
   attackSpeed: 0,
   critChance: 0,
   critDamage: 0,
+  healthRegen: 0,
 }
 
 function loadout(levels: Partial<Levels>, equipped: Equipped) {
