@@ -11,7 +11,7 @@ export const RAT_BASE_FPS = 8
 export const RAT_HIT_FRAME = 2
 
 export function ratFrameMs(intervalMs: number): number {
-  return 1000 / (RAT_BASE_FPS * (1250 / Math.max(1, intervalMs)))
+  return Math.max(1, intervalMs) / RAT_CLIP_FRAMES
 }
 
 export function ratIdleLoopMs(): number {
@@ -44,12 +44,12 @@ export function ratAttackFrame(
     const recovery = RAT_HIT_FRAME + Math.floor((now - lastHitAt) / frameMs)
     if (recovery < RAT_CLIP_FRAMES) return RAT_ATTACK_OFFSET + recovery
   }
-  const until = nextHitAt - now
-  if (until <= 0) return RAT_ATTACK_OFFSET + RAT_HIT_FRAME
-  const windupFrames = RAT_HIT_FRAME + 1
-  const into = windupFrames - 1 - Math.floor(until / frameMs)
-  if (into < 0) return RAT_IDLE_OFFSET
-  return RAT_ATTACK_OFFSET + Math.min(RAT_HIT_FRAME, into)
+  if (nextHitAt > 0) {
+    const started = now - (nextHitAt - RAT_HIT_FRAME * frameMs)
+    const frame = Math.floor(started / frameMs)
+    if (frame >= 0) return RAT_ATTACK_OFFSET + Math.min(RAT_HIT_FRAME, frame)
+  }
+  return RAT_ATTACK_OFFSET
 }
 
 export function ratIdleFrame(now: number, epoch = 0): number {
@@ -68,7 +68,5 @@ export function ratSheetFrame(opts: {
 }): number {
   if (opts.enemyFatalAt > 0) return ratDeathFrame(opts.enemyFatalAt, opts.now)
   if (opts.playerFatalAt > 0) return ratIdleFrame(opts.now, opts.lastEnemyHitAt)
-  const attack = ratAttackFrame(opts.now, opts.lastEnemyHitAt, opts.nextEnemyHitAt, opts.intervalMs)
-  if (attack >= RAT_IDLE_OFFSET) return ratIdleFrame(opts.now, opts.lastEnemyHitAt)
-  return attack
+  return ratAttackFrame(opts.now, opts.lastEnemyHitAt, opts.nextEnemyHitAt, opts.intervalMs)
 }
