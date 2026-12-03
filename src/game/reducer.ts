@@ -153,13 +153,23 @@ function spawnEngageDelayMs(interval: number): number {
   return Math.min(280, Math.round(interval * 0.35))
 }
 
-function swingDelayAfterSpawn(interval: number, lastHitAt: number, now: number): number {
+function nextPlayerHitAfterSpawn(
+  interval: number,
+  lastHitAt: number,
+  now: number,
+  existingNext: number,
+  extra: Partial<GameState>,
+): number {
   const cycle = berserkerPostKillDelayMs(interval)
-  if (lastHitAt > 0) {
-    const remaining = lastHitAt + cycle - now
-    if (remaining > 0) return remaining
+  if (typeof extra.kills === "number") return now + cycle
+  if (existingNext > now && (lastHitAt <= 0 || existingNext - lastHitAt >= interval)) {
+    return existingNext
   }
-  return spawnEngageDelayMs(interval)
+  if (lastHitAt > 0) {
+    const ready = lastHitAt + cycle
+    if (ready > now) return ready
+  }
+  return now + spawnEngageDelayMs(interval)
 }
 
 function spawn(
@@ -180,7 +190,13 @@ function spawn(
     fightingBoss,
     enemyKind,
     enemyHp: enemyMaxHp(floor, fightingBoss),
-    nextPlayerHitAt: now + swingDelayAfterSpawn(combat.interval, extra.lastHitAt ?? state.lastHitAt, now),
+    nextPlayerHitAt: nextPlayerHitAfterSpawn(
+      combat.interval,
+      extra.lastHitAt ?? state.lastHitAt,
+      now,
+      extra.nextPlayerHitAt ?? state.nextPlayerHitAt,
+      extra,
+    ),
     nextEnemyHitAt: now + enemyInterval(floor, fightingBoss),
     floats: [],
     playerHp: extra.playerHp ?? combat.maxHp,

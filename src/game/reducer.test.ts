@@ -83,12 +83,10 @@ describe("boss", () => {
     expect(describeEnemy(boss.enemyKind, true).boss).toBe(true)
   })
 
-  it("waits out the current swing when you challenge the boss mid-cycle", () => {
+  it("keeps the in-flight swing when you challenge the boss mid-cycle", () => {
     const farm = { ...freshState(), lastHitAt: 1_000, nextPlayerHitAt: 2_000 }
     const boss = reduce(farm, { type: "challenge-boss", now: 1_200 }, calm)
-    expect(boss.nextPlayerHitAt - farm.lastHitAt).toBe(
-      berserkerPostKillDelayMs(playerCombat(boss).interval),
-    )
+    expect(boss.nextPlayerHitAt).toBe(2_000)
   })
 
   it("picks a different forest beast for the boss", () => {
