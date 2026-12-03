@@ -4,8 +4,10 @@ import {
   BERSERKER_BASE_FPS,
   BERSERKER_FRAME_COUNT,
   BERSERKER_HIT_FRAME,
+  BERSERKER_IDLE_FRAME_COUNT,
   berserkerFps,
   berserkerFrame,
+  berserkerIdleLoopMs,
 } from "./berserker.ts"
 
 describe("berserker swing animation", () => {
@@ -13,6 +15,11 @@ describe("berserker swing animation", () => {
     expect(berserkerFps(BASE_SWING_MS)).toBe(BERSERKER_BASE_FPS)
     expect(berserkerFps(BASE_SWING_MS / 2)).toBe(BERSERKER_BASE_FPS * 2)
     expect(berserkerFps(MIN_SWING_MS)).toBeCloseTo(BERSERKER_BASE_FPS * (BASE_SWING_MS / MIN_SWING_MS), 8)
+  })
+
+  it("loops the panel idle at the same 8 fps, eight frames in one second", () => {
+    expect(BERSERKER_IDLE_FRAME_COUNT).toBe(8)
+    expect(berserkerIdleLoopMs()).toBe(1000)
   })
 
   it("lands the thrust frame on the combat hit", () => {

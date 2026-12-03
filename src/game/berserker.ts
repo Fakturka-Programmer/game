@@ -2,7 +2,12 @@ import { BASE_SWING_MS } from "./balance.ts"
 
 /** Nine painted frames. Playback is 8 fps at the 1.0s naked swing, then faster. */
 export const BERSERKER_FRAME_COUNT = 9
+export const BERSERKER_IDLE_FRAME_COUNT = 8
 export const BERSERKER_BASE_FPS = 8
+
+export function berserkerIdleLoopMs(): number {
+  return (BERSERKER_IDLE_FRAME_COUNT / BERSERKER_BASE_FPS) * 1000
+}
 /** Thrust that must land on the combat hit. */
 export const BERSERKER_HIT_FRAME = 5
 

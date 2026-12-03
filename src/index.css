@@ -316,11 +316,23 @@
   animation: loot-toast 3.2s ease-out forwards;
 }
 
+@keyframes berserker-idle-strip {
+  to {
+    transform: translate3d(calc(-100% * (1 - 1 / var(--strip-frames))), 0, 0);
+  }
+}
+
+.berserker-idle-strip {
+  animation-name: berserker-idle-strip;
+  animation-iteration-count: infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .beast-flinch,
   .player-flinch,
   .dmg-float,
-  .loot-toast {
+  .loot-toast,
+  .berserker-idle-strip {
     animation: none;
   }
 }
