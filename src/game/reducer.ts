@@ -29,7 +29,7 @@ import {
   targetSlot,
 } from "./items.ts"
 import { dropLuck, pickRarity } from "./rarity.ts"
-import { berserkerPostKillDelayMs, reviveReadyAt } from "./berserker.ts"
+import { berserkerPostKillDelayMs, deathPhase, hpWhileDown, reviveReadyAt } from "./berserker.ts"
 import { playerCombat } from "./stats.ts"
 import { pickEnemyKind } from "./world.ts"
 import type { EquipSlot, GameState, Item, Rarity, UpgradeId } from "./types.ts"
@@ -229,6 +229,7 @@ function travel(state: GameState, floor: number, now: number, rng: Rng): GameSta
 function tick(state: GameState, now: number, rng: Rng): GameState {
   let next = expireLootToasts(state, now)
   if (next.fatalAt > 0) {
+    next = recoverWhileDown(next, now, rng)
     if (now >= reviveReadyAt(next.fatalAt)) return finishRevive(next, now, rng)
     return next
   }
@@ -422,12 +423,31 @@ function enemyStrike(state: GameState, now: number): GameState {
   return { ...hit, playerHp: 0, fatalAt: now }
 }
 
+function recoverWhileDown(state: GameState, now: number, rng: Rng): GameState {
+  const combat = playerCombat(state)
+  const playerHp = hpWhileDown(state.fatalAt, now, combat.maxHp)
+  let next = playerHp === state.playerHp ? state : { ...state, playerHp }
+  const phase = deathPhase(next.fatalAt, now)
+  if (next.fightingBoss && (phase === "down" || phase === "reviving")) {
+    next = {
+      ...next,
+      fightingBoss: false,
+      enemyKind: pickEnemyKind(next.floor, rng, next.enemyKind),
+      enemyHp: enemyMaxHp(next.floor, false),
+    }
+  }
+  return next
+}
+
 function finishRevive(state: GameState, now: number, rng: Rng): GameState {
   const combat = playerCombat(state)
+  const delay = berserkerPostKillDelayMs(combat.interval)
   if (state.fightingBoss) {
     return spawn(state, state.floor, false, now, rng, {
       playerHp: combat.maxHp,
       fatalAt: 0,
+      lastHitAt: 0,
+      nextPlayerHitAt: now + delay,
       notice: null,
     })
   }
@@ -435,7 +455,8 @@ function finishRevive(state: GameState, now: number, rng: Rng): GameState {
     ...state,
     playerHp: combat.maxHp,
     fatalAt: 0,
-    nextPlayerHitAt: now + spawnEngageDelayMs(combat.interval),
+    lastHitAt: 0,
+    nextPlayerHitAt: now + delay,
     nextEnemyHitAt: now + enemyInterval(state.floor, false),
     floats: [],
   }

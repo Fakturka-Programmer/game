@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react"
 import {
-  BERSERKER_DEATH_FRAME_COUNT,
-  BERSERKER_FRAME_COUNT,
+  BERSERKER_BATTLE_FRAME_COUNT,
   BERSERKER_IDLE_FRAME_COUNT,
   berserkerFrame,
   berserkerIdleLoopMs,
@@ -10,9 +9,6 @@ import {
 } from "../game/berserker.ts"
 import type { BeastKind } from "../game/types.ts"
 import {
-  BERSERKER_DEATH_FRAME_HEIGHT,
-  BERSERKER_DEATH_FRAME_WIDTH,
-  BERSERKER_DEATH_SHEET_URL,
   BERSERKER_IDLE_SHEET_URL,
   BERSERKER_SHEET_FRAME_HEIGHT,
   BERSERKER_SHEET_FRAME_WIDTH,
@@ -52,11 +48,11 @@ export function Berserker({
       const t = Date.now()
       setNow((current) => (current === t ? current : t))
       const life = deathPhase(fatalAt, t)
-      if (life === "dying" || life === "down" || life === "reviving") {
-        const next = deathFrame(fatalAt, t)
-        setFrame((current) => (current === next ? current : next))
-      } else if (life === "alive") {
-        const next = berserkerFrame(t, lastHitAt, nextHitAt, intervalMs)
+      if (life !== "windup") {
+        const next =
+          life === "dying" || life === "down" || life === "reviving"
+            ? deathFrame(fatalAt, t)
+            : berserkerFrame(t, lastHitAt, nextHitAt, intervalMs)
         setFrame((current) => (current === next ? current : next))
       }
       raf = requestAnimationFrame(loop)
@@ -66,19 +62,17 @@ export function Berserker({
   }, [idle, lastHitAt, nextHitAt, intervalMs, fatalAt])
 
   const box = large ? "h-56 sm:h-72" : compact ? "h-28 sm:h-32" : "h-44 sm:h-56"
-  const frames = idle ? BERSERKER_IDLE_FRAME_COUNT : collapsing ? BERSERKER_DEATH_FRAME_COUNT : BERSERKER_FRAME_COUNT
+  const frames = idle ? BERSERKER_IDLE_FRAME_COUNT : BERSERKER_BATTLE_FRAME_COUNT
   const shown = collapsing ? deathFrame(fatalAt, now) : frame
-  const frameWidth = collapsing ? BERSERKER_DEATH_FRAME_WIDTH : BERSERKER_SHEET_FRAME_WIDTH
-  const frameHeight = collapsing ? BERSERKER_DEATH_FRAME_HEIGHT : BERSERKER_SHEET_FRAME_HEIGHT
-  const sheet = idle ? BERSERKER_IDLE_SHEET_URL : collapsing ? BERSERKER_DEATH_SHEET_URL : BERSERKER_SHEET_URL
+  const sheet = idle ? BERSERKER_IDLE_SHEET_URL : BERSERKER_SHEET_URL
   const flinch = Boolean(hurtKey && hurtKey > 0 && phase !== "dying" && phase !== "down" && phase !== "reviving")
 
   return (
     <div key={hurtKey} className={flinch ? "player-flinch" : undefined}>
       <div
         className={`relative overflow-hidden ${box}`}
-        style={{ aspectRatio: `${frameWidth} / ${frameHeight}` }}
-        data-testid={idle ? "berserker-idle" : collapsing ? "berserker-death" : "berserker"}
+        style={{ aspectRatio: `${BERSERKER_SHEET_FRAME_WIDTH} / ${BERSERKER_SHEET_FRAME_HEIGHT}` }}
+        data-testid={idle ? "berserker-idle" : "berserker"}
         data-frame={idle ? undefined : shown}
         data-death-phase={idle ? undefined : phase}
       >
@@ -87,7 +81,8 @@ export function Berserker({
           alt=""
           aria-hidden="true"
           draggable={false}
-          decoding="async"
+          decoding="sync"
+          fetchPriority={idle ? "auto" : "high"}
           className={`absolute top-0 left-0 h-full max-w-none ${idle ? "berserker-idle-strip" : ""}`}
           style={
             idle

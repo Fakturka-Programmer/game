@@ -20,10 +20,8 @@ export function BattleStage({ state, compact = false }: { state: GameState; comp
       className={`relative flex min-h-0 flex-1 flex-col justify-end ${compact ? "pb-1" : "pb-[18vh] sm:pb-[16vh]"}`}
     >
       <YouDiedBanner fatalAt={state.fatalAt} compact={compact} />
-      <div
-        className={`relative mx-auto flex w-full max-w-3xl items-end justify-center px-2 ${compact ? "gap-4 sm:gap-8" : "gap-6 sm:gap-16"}`}
-      >
-        <div className="relative flex flex-col items-center">
+      <div className="relative mx-auto grid w-full max-w-3xl grid-cols-2 items-end px-2">
+        <div className="relative flex flex-col items-center justify-end">
           {playerHits.map((hit, index) => (
             <span
               key={hit.id}
@@ -48,7 +46,7 @@ export function BattleStage({ state, compact = false }: { state: GameState; comp
           />
         </div>
 
-        <div className="relative flex flex-col items-center">
+        <div className="relative flex flex-col items-center justify-end">
           {enemyHits.map((hit, index) => (
             <span
               key={hit.id}
