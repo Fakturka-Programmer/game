@@ -20,7 +20,7 @@ import {
   targetSlot,
 } from "./items.ts"
 import { dropLuck, pickRarity } from "./rarity.ts"
-import { forecastFight, playerCombat } from "./stats.ts"
+import { playerCombat } from "./stats.ts"
 import { pickEnemyKind } from "./world.ts"
 import type { EquipSlot, GameState, Item, UpgradeId } from "./types.ts"
 
@@ -228,7 +228,6 @@ function collectDrops(state: GameState, now: number, rng: Rng): Pick<
 > {
   const rolled: Item[] = []
   let serial = state.itemSerial
-  const ttk = forecastFight(playerCombat(state), state.floor, state.fightingBoss).ttk
 
   const rollOne = () => {
     const item = createItem(
@@ -245,7 +244,7 @@ function collectDrops(state: GameState, now: number, rng: Rng): Pick<
   if (state.fightingBoss) {
     rollOne()
     if (rng() < BOSS_SECOND_DROP_CHANCE) rollOne()
-  } else if (rng() < dropChance(false, ttk)) {
+  } else if (rng() < dropChance(false)) {
     rollOne()
   }
 

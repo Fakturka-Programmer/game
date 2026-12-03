@@ -3,7 +3,8 @@ import { createPortal } from "react-dom"
 import { CircleHelp } from "lucide-react"
 import {
   BOSS_SECOND_DROP_CHANCE,
-  FARM_DROP_RATE_PER_MIN,
+  FARM_DROP_CHANCE,
+  expectedKillsPerFarmDrop,
 } from "../game/balance.ts"
 import { formatDecimal, stageTag } from "../game/content.ts"
 import {
@@ -57,12 +58,12 @@ export function DropOdds({ state }: { state: GameState }) {
             >
               <p className="font-display text-sm text-bone">Добыча · {stageTag(state.floor)}</p>
               <p className="mt-0.5 text-[11px] text-muted-foreground">
-                Темп вещей один на всех этажах. Глубже меняется только редкость; прокачка берсерка чуть тянет редкий хвост вверх.
+                Шанс за убийство один на всех этажах. Долгий бой не даёт больше вещей — только редкость растёт глубже.
               </p>
               <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-xs">
                 <span className="text-muted-foreground">С моба</span>
                 <span className="tabular-nums text-bone" data-testid="odds-farm-rate">
-                  {formatDecimal(FARM_DROP_RATE_PER_MIN)} / мин
+                  {formatDropChance(FARM_DROP_CHANCE)} · ≈1 с {Math.round(expectedKillsPerFarmDrop())} убийств
                 </span>
                 <span className="text-muted-foreground">С босса</span>
                 <span className="tabular-nums text-bone" data-testid="odds-boss-rate">

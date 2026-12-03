@@ -2,11 +2,10 @@ import { describe, expect, it } from "vitest"
 import {
   BASE_SWING_MS,
   BOSS_SECOND_DROP_CHANCE,
-  FARM_DROP_CHANCE_CAP,
-  FARM_DROP_RATE_PER_MIN,
+  FARM_DROP_CHANCE,
   dropChance,
   enemyMaxHp,
-  expectedFarmDropsPerMinute,
+  expectedKillsPerFarmDrop,
   farmDropChance,
   goldReward,
   upgradeCost,
@@ -96,33 +95,24 @@ describe("floor-tier treadmill", () => {
   })
 })
 
-describe("floor-invariant loot", () => {
-  it("does not take floor as an input — only fight length", () => {
-    expect(farmDropChance(6_000)).toBe(farmDropChance(6_000))
-    expect(dropChance(false, 6_000)).toBe(farmDropChance(6_000))
-    expect(dropChance(true, 6_000)).toBe(1)
-    expect(dropChance(true, 40_000)).toBe(1)
+describe("per-kill loot", () => {
+  it("rolls a static farm chance that ignores floor and fight length", () => {
+    expect(farmDropChance()).toBe(FARM_DROP_CHANCE)
+    expect(dropChance(false)).toBe(FARM_DROP_CHANCE)
+    expect(dropChance(true)).toBe(1)
+    expect(FARM_DROP_CHANCE).toBeGreaterThanOrEqual(0.06)
+    expect(FARM_DROP_CHANCE).toBeLessThanOrEqual(0.12)
   })
 
-  it("keeps expected farm drops per minute close when TTK stretches from 1-1 to 1-6", () => {
-    const fast = expectedFarmDropsPerMinute(5_500)
-    const mid = expectedFarmDropsPerMinute(14_000)
-    const slow = expectedFarmDropsPerMinute(24_000)
-    expect(fast).toBeGreaterThan(FARM_DROP_RATE_PER_MIN * 0.7)
-    expect(fast).toBeLessThan(FARM_DROP_RATE_PER_MIN * 1.05)
-    expect(Math.abs(mid - fast) / fast).toBeLessThan(0.25)
-    expect(Math.abs(slow - fast) / fast).toBeLessThan(0.4)
-    expect(slow).toBeGreaterThan(1)
+  it("waits a geometric number of kills, not minutes, for a farm piece", () => {
+    expect(expectedKillsPerFarmDrop()).toBeCloseTo(1 / FARM_DROP_CHANCE, 8)
+    expect(expectedKillsPerFarmDrop()).toBeGreaterThan(8)
+    expect(expectedKillsPerFarmDrop()).toBeLessThan(17)
   })
 
-  it("gives a long kill a higher per-kill chance so the minute-rate can stay flat", () => {
-    expect(farmDropChance(24_000)).toBeGreaterThan(farmDropChance(6_000))
-    expect(farmDropChance(120_000)).toBe(FARM_DROP_CHANCE_CAP)
-  })
-
-  it("keeps the boss extra roll a static hardcore chance, independent of floor", () => {
-    expect(BOSS_SECOND_DROP_CHANCE).toBeGreaterThanOrEqual(0.18)
-    expect(BOSS_SECOND_DROP_CHANCE).toBeLessThanOrEqual(0.32)
+  it("keeps the boss extra roll below the guaranteed first piece", () => {
+    expect(BOSS_SECOND_DROP_CHANCE).toBeGreaterThan(FARM_DROP_CHANCE)
+    expect(BOSS_SECOND_DROP_CHANCE).toBeLessThan(0.25)
   })
 })
 

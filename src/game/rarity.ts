@@ -24,10 +24,8 @@ type Rng = () => number
  *
  * q starts ~7% on 1-1 (green is the chase) and saturates toward ~25% in late
  * chapters so blue/purple/yellow/red appear as a thin tail, not a flood.
- * Item cadence itself is floor-invariant (see farmDropChance); this table is
- * only the color mix of a drop that already happened.
- * Expected first chase piece at on-level farm (~1.8 drops/min):
- *   green  ~8 min, blue ~40 min, purple ~3 h, yellow ~8 h, red ~1 day.
+ * Whether a piece drops at all is a separate per-kill roll (see dropChance);
+ * this table is only the color mix of a drop that already happened.
  */
 export function dropLuck(levels: Levels): number {
   const total =
