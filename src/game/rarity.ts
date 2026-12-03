@@ -29,7 +29,7 @@ type Rng = () => number
  */
 export function dropLuck(levels: Levels): number {
   const total =
-    levels.attack + levels.health + levels.attackSpeed + levels.critChance + levels.critDamage
+    levels.attack + levels.health + levels.attackSpeed + levels.healthRegen
   return Math.min(1.8, 1 + Math.max(0, total) * 0.0025)
 }
 

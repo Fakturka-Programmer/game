@@ -16,10 +16,10 @@ describe("hero progress", () => {
     expect(skillCost(4)).toBeGreaterThan(skillCost(0))
   })
 
-  it("grants more skill points at higher levels", () => {
-    expect(skillPointsForLevel(2)).toBe(1)
-    expect(skillPointsForLevel(6)).toBeGreaterThan(skillPointsForLevel(2))
-    expect(skillPointsForLevel(10)).toBeGreaterThan(skillPointsForLevel(6))
+  it("grants skill points equal to the reached level", () => {
+    expect(skillPointsForLevel(2)).toBe(2)
+    expect(skillPointsForLevel(5)).toBe(5)
+    expect(skillPointsForLevel(10)).toBe(10)
   })
 
   it("levels up from farm xp and banks leftover", () => {

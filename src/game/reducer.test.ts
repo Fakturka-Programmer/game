@@ -260,11 +260,11 @@ describe("boss", () => {
 })
 
 describe("fight", () => {
-  it("rolls a crit when the swing connects", () => {
+  it("deals flat attack damage on the swing", () => {
     const ready = { ...freshState(), nextPlayerHitAt: 1_000, nextEnemyHitAt: 9_000 }
     const hit = reduce(ready, { type: "tick", now: 1_000 }, alwaysCrit)
-    expect(hit.floats[0]?.crit).toBe(true)
-    expect(hit.floats[0]?.amount).toBe(12)
+    expect(hit.floats[0]?.crit).toBe(false)
+    expect(hit.floats[0]?.amount).toBe(playerCombat(hit).attack)
   })
 
   it("regens health between hits from the berserker skill", () => {
