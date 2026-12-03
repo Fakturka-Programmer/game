@@ -42,6 +42,7 @@ describe("hero progress", () => {
         attackSpeed: 0,
         critChance: 1,
         critDamage: 0,
+        healthRegen: 0,
       }),
     ).toBe(4)
   })

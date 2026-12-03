@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react"
 import { DoorOpen, Skull } from "lucide-react"
+import { BOSS_TIMER_MS } from "../game/balance.ts"
 import { formatGold } from "../game/content.ts"
 import { xpToNextLevel } from "../game/progress.ts"
 import { playerCombat } from "../game/stats.ts"
@@ -69,6 +71,10 @@ export function Hud({
         </div>
       </div>
 
+      {state.fightingBoss && state.bossStartedAt > 0 && state.fatalAt <= 0 ? (
+        <BossFuse startedAt={state.bossStartedAt} />
+      ) : null}
+
       <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2">
         {state.fatalAt > 0 ? null : state.fightingBoss ? (
           <>
@@ -131,5 +137,34 @@ export function Hud({
         </div>
       )}
     </header>
+  )
+}
+
+function BossFuse({ startedAt }: { startedAt: number }) {
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    let raf = 0
+    const loop = () => {
+      setNow(Date.now())
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [startedAt])
+
+  const leftMs = Math.max(0, startedAt + BOSS_TIMER_MS - now)
+  const left = leftMs / BOSS_TIMER_MS
+  const seconds = Math.ceil(leftMs / 1000)
+
+  return (
+    <div className="pointer-events-none mx-auto w-full max-w-md px-2" data-testid="boss-fuse">
+      <p className="mb-1 text-center font-display text-xs tabular-nums text-ember">{seconds} с</p>
+      <div className="boss-fuse">
+        <div className="boss-fuse-rope" style={{ width: `${left * 100}%` }}>
+          <span className="boss-fuse-spark" aria-hidden="true" />
+        </div>
+      </div>
+    </div>
   )
 }

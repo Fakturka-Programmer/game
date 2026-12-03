@@ -8,6 +8,7 @@ const naked: Levels = {
   attackSpeed: 0,
   critChance: 0,
   critDamage: 0,
+  healthRegen: 0,
 }
 
 function sum(chances: Record<string, number>): number {

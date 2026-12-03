@@ -1,7 +1,14 @@
 import type { GameState, Levels } from "./types.ts"
 
 export function totalSkillPurchases(levels: Levels): number {
-  return levels.attack + levels.health + levels.attackSpeed + levels.critChance + levels.critDamage
+  return (
+    levels.attack +
+    levels.health +
+    levels.attackSpeed +
+    levels.critChance +
+    levels.critDamage +
+    levels.healthRegen
+  )
 }
 
 /** Cost in skill points, based on how many skills have already been bought. */
