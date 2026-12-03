@@ -30,8 +30,9 @@ export function berserkerFrameMs(intervalMs: number): number {
 }
 
 /**
- * After a killing blow, wait for recovery to frame 0 and a full wind-up
- * at the current attack speed, so the next poke is not a sped-up clip.
+ * Full swing cycle: recovery to frame 0, then wind-up at the current
+ * attack speed. After a kill — and when a new fight starts mid-swing —
+ * wait this long so the clip is not compressed.
  */
 export function berserkerPostKillDelayMs(intervalMs: number): number {
   return Math.round(BERSERKER_FRAME_COUNT * berserkerFrameMs(intervalMs))
