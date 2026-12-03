@@ -133,12 +133,7 @@ export function GearPanel({
               </div>
             ))}
             <div className="flex items-center justify-center" style={{ gridArea: "hero" }}>
-              <Berserker
-                lastHitAt={state.lastHitAt}
-                nextHitAt={state.nextPlayerHitAt}
-                intervalMs={combat.interval}
-                hurtKey={state.hurtSerial}
-              />
+              <Berserker pose="idle" />
             </div>
           </div>
 

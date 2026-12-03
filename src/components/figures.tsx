@@ -1,35 +1,40 @@
 import { useEffect, useState } from "react"
-import { BERSERKER_FRAME_COUNT, berserkerFrame } from "../game/berserker.ts"
+import {
+  BERSERKER_FRAME_COUNT,
+  BERSERKER_IDLE_FRAME_COUNT,
+  berserkerFrame,
+  berserkerIdleLoopMs,
+} from "../game/berserker.ts"
 import type { BeastKind } from "../game/types.ts"
 import {
+  BERSERKER_IDLE_SHEET_URL,
   BERSERKER_SHEET_FRAME_HEIGHT,
   BERSERKER_SHEET_FRAME_WIDTH,
   BERSERKER_SHEET_URL,
 } from "./berserkerFrames.ts"
 
 export function Berserker({
-  lastHitAt,
-  nextHitAt,
-  intervalMs,
+  pose = "combat",
+  lastHitAt = 0,
+  nextHitAt = 0,
+  intervalMs = 1000,
   hurtKey,
   large = false,
   compact = false,
 }: {
-  lastHitAt: number
-  nextHitAt: number
-  intervalMs: number
+  pose?: "combat" | "idle"
+  lastHitAt?: number
+  nextHitAt?: number
+  intervalMs?: number
   hurtKey?: number
   large?: boolean
   compact?: boolean
 }) {
+  const idle = pose === "idle"
   const [frame, setFrame] = useState(0)
 
   useEffect(() => {
-    const preload = new Image()
-    preload.src = BERSERKER_SHEET_URL
-  }, [])
-
-  useEffect(() => {
+    if (idle) return
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     let raf = 0
     const loop = () => {
@@ -39,29 +44,39 @@ export function Berserker({
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [lastHitAt, nextHitAt, intervalMs])
+  }, [idle, lastHitAt, nextHitAt, intervalMs])
 
   const box = large ? "h-56 sm:h-72" : compact ? "h-28 sm:h-32" : "h-44 sm:h-56"
+  const frames = idle ? BERSERKER_IDLE_FRAME_COUNT : BERSERKER_FRAME_COUNT
 
   return (
     <div key={hurtKey} className={hurtKey && hurtKey > 0 ? "player-flinch" : undefined}>
       <div
         className={`relative overflow-hidden ${box}`}
         style={{ aspectRatio: `${BERSERKER_SHEET_FRAME_WIDTH} / ${BERSERKER_SHEET_FRAME_HEIGHT}` }}
-        data-testid="berserker"
-        data-frame={frame}
+        data-testid={idle ? "berserker-idle" : "berserker"}
+        data-frame={idle ? undefined : frame}
       >
         <img
-          src={BERSERKER_SHEET_URL}
+          src={idle ? BERSERKER_IDLE_SHEET_URL : BERSERKER_SHEET_URL}
           alt=""
           aria-hidden="true"
           draggable={false}
           decoding="async"
-          className="absolute top-0 left-0 h-full max-w-none"
-          style={{
-            width: `${BERSERKER_FRAME_COUNT * 100}%`,
-            transform: `translate3d(-${(frame / BERSERKER_FRAME_COUNT) * 100}%, 0, 0)`,
-          }}
+          className={`absolute top-0 left-0 h-full max-w-none ${idle ? "berserker-idle-strip" : ""}`}
+          style={
+            idle
+              ? {
+                  width: `${frames * 100}%`,
+                  ["--strip-frames" as string]: frames,
+                  animationDuration: `${berserkerIdleLoopMs()}ms`,
+                  animationTimingFunction: `steps(${frames}, jump-none)`,
+                }
+              : {
+                  width: `${frames * 100}%`,
+                  transform: `translate3d(-${(frame / frames) * 100}%, 0, 0)`,
+                }
+          }
         />
       </div>
     </div>
