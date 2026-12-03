@@ -36,13 +36,27 @@ describe("dust economy", () => {
 })
 
 describe("loot filter", () => {
-  it("salvages marked rarities and keeps the rest", () => {
+  it("salvages marked rarities that are not upgrades, and keeps the rest", () => {
+    const filter = emptyLootFilter()
+    filter.salvageRarities.grey = true
+    const worn = meanItem(3, "boots", 1, "grey")
+    worn.hp = 10
+    const junkGrey = meanItem(1, "boots", 1, "grey")
+    junkGrey.hp = 4
+    const betterGrey = meanItem(4, "boots", 1, "grey")
+    betterGrey.hp = 16
+    const green = meanItem(2, "boots", 1, "green")
+    const equipped = { ...emptyEquipped(), boots: worn }
+    expect(shouldAutoSalvage(junkGrey, equipped, filter)).toBe(true)
+    expect(shouldAutoSalvage(betterGrey, equipped, filter)).toBe(false)
+    expect(shouldAutoSalvage(green, equipped, filter)).toBe(false)
+  })
+
+  it("keeps a grey fill for an empty slot even when greys are marked", () => {
     const filter = emptyLootFilter()
     filter.salvageRarities.grey = true
     const grey = meanItem(1, "boots", 1, "grey")
-    const green = meanItem(2, "boots", 1, "green")
-    expect(shouldAutoSalvage(grey, emptyEquipped(), filter)).toBe(true)
-    expect(shouldAutoSalvage(green, emptyEquipped(), filter)).toBe(false)
+    expect(shouldAutoSalvage(grey, emptyEquipped(), filter)).toBe(false)
   })
 
   it("salvages a worse green boot when the worse-than-worn rule is on", () => {
@@ -55,6 +69,18 @@ describe("loot filter", () => {
     filter.salvageWorse = true
     expect(shouldAutoSalvage(worse, equipped, filter)).toBe(true)
     expect(shouldAutoSalvage(worn, emptyEquipped(), filter)).toBe(false)
+  })
+
+  it("keeps a better grey even when greys and worse-than-worn are both on", () => {
+    const worn = meanItem(1, "boots", 1, "grey")
+    worn.hp = 8
+    const upgrade = meanItem(2, "boots", 1, "grey")
+    upgrade.hp = 20
+    const equipped = { ...emptyEquipped(), boots: worn }
+    const filter = emptyLootFilter()
+    filter.salvageRarities.grey = true
+    filter.salvageWorse = true
+    expect(shouldAutoSalvage(upgrade, equipped, filter)).toBe(false)
   })
 
   it("does not treat an empty slot as worse", () => {
