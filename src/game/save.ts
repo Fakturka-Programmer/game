@@ -22,6 +22,9 @@ const LEGACY = ["gnev-kurgana-v4", "gnev-kurgana-v3", "gnev-kurgana-v2", "gnev-k
 
 type Persisted = {
   gold: number
+  heroLevel?: number
+  xp?: number
+  skillPoints?: number
   floor: number
   clearedFloor?: number
   fightingBoss: boolean
@@ -72,6 +75,9 @@ export function writeSave(state: GameState): void {
   const playerHp = dying ? combat.maxHp : state.playerHp
   const payload: Persisted = {
     gold: state.gold,
+    heroLevel: state.heroLevel,
+    xp: state.xp,
+    skillPoints: state.skillPoints,
     floor: state.floor,
     clearedFloor: state.clearedFloor,
     fightingBoss,
@@ -125,6 +131,9 @@ function stateFromPersisted(data: Persisted): GameState {
   const maxPlayer = combat.maxHp
   return {
     gold: Math.max(0, data.gold),
+    heroLevel: Math.max(1, Math.floor(data.heroLevel ?? 1)),
+    xp: Math.max(0, Math.floor(data.xp ?? 0)),
+    skillPoints: Math.max(0, Math.floor(data.skillPoints ?? 0)),
     floor,
     clearedFloor: Math.max(floor, Math.floor(data.clearedFloor ?? floor)),
     fightingBoss: boss,
@@ -175,6 +184,9 @@ function asPersisted(value: unknown): Persisted | null {
   }
   return {
     gold,
+    heroLevel: asFinite(data.heroLevel) ?? undefined,
+    xp: asFinite(data.xp) ?? undefined,
+    skillPoints: asFinite(data.skillPoints) ?? undefined,
     floor,
     clearedFloor: asFinite(data.clearedFloor) ?? undefined,
     fightingBoss: data.fightingBoss === true,

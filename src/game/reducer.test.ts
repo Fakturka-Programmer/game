@@ -5,8 +5,8 @@ import {
   enemyMaxHp,
   goldReward,
   playerMaxHp,
-  upgradeCost,
 } from "./balance.ts"
+import { skillCost, totalSkillPurchases } from "./progress.ts"
 import { ru } from "./content.ts"
 import { bossDustRange, emptyLootFilter } from "./dust.ts"
 import { emptyEquipped, fullSet, meanItem } from "./items.ts"
@@ -30,10 +30,10 @@ function killCurrent(state: ReturnType<typeof freshState>, now = 0, rng = calm) 
   return { state: next, now: t }
 }
 
-function farmUntilAfford(state: ReturnType<typeof freshState>, id: "attack" | "health") {
+function farmUntilAfford(state: ReturnType<typeof freshState>, _id: "attack" | "health") {
   let next = state
   let now = 0
-  for (let i = 0; i < 40 && next.gold < upgradeCost(id, next.levels[id]); i++) {
+  for (let i = 0; i < 80 && next.skillPoints < skillCost(totalSkillPurchases(next.levels)); i++) {
     const killed = killCurrent(next, now)
     next = killed.state
     now = killed.now
@@ -52,12 +52,23 @@ describe("farm", () => {
     expect(state.dust).toBe(0)
   })
 
-  it("pays for the first strength upgrade with farmed gold", () => {
+  it("pays for the first strength upgrade with skill points from levels", () => {
     const { state } = farmUntilAfford(freshState(), "attack")
-    expect(state.gold).toBeGreaterThanOrEqual(upgradeCost("attack", 0))
+    expect(state.heroLevel).toBeGreaterThan(1)
+    expect(state.skillPoints).toBeGreaterThanOrEqual(1)
+    const spent = state.skillPoints
     const bought = reduce(state, { type: "buy", id: "attack" }, calm)
     expect(bought.levels.attack).toBe(1)
+    expect(bought.gold).toBe(state.gold)
+    expect(bought.skillPoints).toBe(spent - skillCost(0))
     expect(playerCombat(bought).attack).toBeGreaterThan(playerCombat(state).attack)
+  })
+
+  it("keeps gold from the kill while spending skill points", () => {
+    const start = { ...freshState(), skillPoints: 3, gold: 40 }
+    const bought = reduce(start, { type: "buy", id: "health" }, calm)
+    expect(bought.gold).toBe(40)
+    expect(bought.skillPoints).toBe(2)
   })
 
   it("holds the rat corpse until the death clip ends", () => {

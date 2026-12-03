@@ -28,7 +28,11 @@ export function TrainingPanel({
   return (
     <LiveSheet
       title="Берсерк"
-      extra={<span className="font-display text-gold tabular-nums">{formatGold(state.gold)}</span>}
+      extra={
+        <span className="font-display text-ember tabular-nums" data-testid="skill-points">
+          {state.skillPoints} оч.
+        </span>
+      }
       state={state}
       onClose={onClose}
     >
@@ -41,7 +45,7 @@ export function TrainingPanel({
         <div className="flex flex-col gap-2">
           {UPGRADES.map((upgrade) => {
             const cost = nextUpgradeCost(state, upgrade.id)
-            const affordable = cost !== null && state.gold >= cost
+            const affordable = cost !== null && state.skillPoints >= cost
             const capped = state.levels[upgrade.id] >= UPGRADE_CAPS[upgrade.id]
             const Icon = ICONS[upgrade.id]
             return (
@@ -73,7 +77,7 @@ export function TrainingPanel({
                   onClick={() => onBuy(upgrade.id)}
                   className="h-11 min-w-20 font-display tabular-nums"
                 >
-                  {cost === null ? "—" : formatGold(cost)}
+                  {cost === null ? "—" : `${formatGold(cost)} оч.`}
                 </Button>
               </div>
             )

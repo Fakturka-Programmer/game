@@ -7,7 +7,7 @@ import {
   deathFrame,
   deathPhase,
 } from "../game/berserker.ts"
-import { ratSheetFrame, RAT_IDLE_OFFSET, RAT_SHEET_FRAMES } from "../game/rat.ts"
+import { ratSheetFrame, RAT_IDLE_OFFSET } from "../game/rat.ts"
 import type { BeastKind } from "../game/types.ts"
 import {
   BERSERKER_IDLE_SHEET_URL,
@@ -16,9 +16,10 @@ import {
   BERSERKER_SHEET_URL,
 } from "./berserkerFrames.ts"
 import {
-  RAT_SHEET_FRAME_COUNT,
+  RAT_SHEET_COLS,
   RAT_SHEET_FRAME_HEIGHT,
   RAT_SHEET_FRAME_WIDTH,
+  RAT_SHEET_ROWS,
   RAT_STANDING_FEET_Y,
   RAT_SHEET_URL,
 } from "./ratFrames.ts"
@@ -252,10 +253,11 @@ function RatSprite({
             draggable={false}
             decoding="sync"
             fetchPriority="high"
-            className="absolute top-0 left-0 h-full max-w-none"
+            className="absolute top-0 left-0 max-w-none"
             style={{
-              width: `${RAT_SHEET_FRAME_COUNT * 100}%`,
-              transform: `translate3d(-${(frame / RAT_SHEET_FRAMES) * 100}%, 0, 0)`,
+              width: `${RAT_SHEET_COLS * 100}%`,
+              height: `${RAT_SHEET_ROWS * 100}%`,
+              transform: `translate3d(-${(frame % RAT_SHEET_COLS) * (100 / RAT_SHEET_COLS)}%, -${Math.floor(frame / RAT_SHEET_COLS) * (100 / RAT_SHEET_ROWS)}%, 0)`,
             }}
           />
         </div>

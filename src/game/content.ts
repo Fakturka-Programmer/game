@@ -5,8 +5,8 @@ import {
   critMultiplier,
   playerMaxHp,
   UPGRADE_CAPS,
-  upgradeCost,
 } from "./balance.ts"
+import { skillCost, totalSkillPurchases } from "./progress.ts"
 import { compareToEquipped, compareVerdict, gearTotals, SLOT_LABELS, ZERO_STATS } from "./items.ts"
 import { RARITY_LABELS } from "./rarity.ts"
 import type { EquipSlot, Equipped, GameState, GearSlot, Item, ItemStats, UpgradeId } from "./types.ts"
@@ -105,7 +105,7 @@ export const UPGRADES: UpgradeView[] = [
 export function nextUpgradeCost(state: GameState, id: UpgradeId): number | null {
   const level = state.levels[id]
   if (level >= UPGRADE_CAPS[id]) return null
-  return upgradeCost(id, level)
+  return skillCost(totalSkillPurchases(state.levels))
 }
 
 export type StatLine = { key: string; label: string; text: string }
