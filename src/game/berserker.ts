@@ -72,9 +72,28 @@ export const DEATH_WINDUP_MS = 280
 export const YOU_DIED_MS = 5000
 /** Eight painted collapse frames, same 8 fps as the naked swing. */
 export const BERSERKER_DEATH_FRAME_COUNT = 8
+/** Reverse of the collapse, stored after death on the same battle strip. */
+export const BERSERKER_REVIVE_FRAME_COUNT = BERSERKER_DEATH_FRAME_COUNT
+export const BERSERKER_DEATH_START = BERSERKER_FRAME_COUNT
+export const BERSERKER_REVIVE_START = BERSERKER_DEATH_START + BERSERKER_DEATH_FRAME_COUNT
+export const BERSERKER_BATTLE_FRAME_COUNT =
+  BERSERKER_FRAME_COUNT + BERSERKER_DEATH_FRAME_COUNT + BERSERKER_REVIVE_FRAME_COUNT
 
 export function berserkerDeathAnimMs(): number {
   return (BERSERKER_DEATH_FRAME_COUNT / BERSERKER_BASE_FPS) * 1000
+}
+
+export function deathDownStart(fatalAt: number): number {
+  return fatalAt + DEATH_WINDUP_MS + berserkerDeathAnimMs()
+}
+
+export function hpWhileDown(fatalAt: number, now: number, maxHp: number): number {
+  if (fatalAt <= 0) return maxHp
+  const start = deathDownStart(fatalAt)
+  if (now <= start) return 0
+  const end = start + YOU_DIED_MS
+  if (now >= end) return maxHp
+  return maxHp * ((now - start) / YOU_DIED_MS)
 }
 
 export type DeathPhase = "alive" | "windup" | "dying" | "down" | "reviving"
@@ -92,20 +111,22 @@ export function deathPhase(fatalAt: number, now: number): DeathPhase {
   return "alive"
 }
 
+/** Index into the shared battle strip (combat + death + revive). */
 export function deathFrame(fatalAt: number, now: number): number {
   const phase = deathPhase(fatalAt, now)
   const last = BERSERKER_DEATH_FRAME_COUNT - 1
   const frameMs = 1000 / BERSERKER_BASE_FPS
   if (phase === "dying") {
     const elapsed = now - fatalAt - DEATH_WINDUP_MS
-    return Math.min(last, Math.max(0, Math.floor(elapsed / frameMs)))
+    const local = Math.min(last, Math.max(0, Math.floor(elapsed / frameMs)))
+    return BERSERKER_DEATH_START + local
   }
-  if (phase === "down") return last
+  if (phase === "down") return BERSERKER_DEATH_START + last
   if (phase === "reviving") {
-    const started = fatalAt + DEATH_WINDUP_MS + berserkerDeathAnimMs() + YOU_DIED_MS
+    const started = deathDownStart(fatalAt) + YOU_DIED_MS
     const elapsed = now - started
-    const forward = Math.min(last, Math.max(0, Math.floor(elapsed / frameMs)))
-    return last - forward
+    const local = Math.min(last, Math.max(0, Math.floor(elapsed / frameMs)))
+    return BERSERKER_REVIVE_START + local
   }
   return 0
 }

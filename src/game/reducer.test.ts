@@ -10,7 +10,7 @@ import {
 import { ru } from "./content.ts"
 import { bossDustRange, emptyLootFilter } from "./dust.ts"
 import { emptyEquipped, meanItem } from "./items.ts"
-import { berserkerPostKillDelayMs, reviveReadyAt } from "./berserker.ts"
+import { berserkerPostKillDelayMs, deathDownStart, reviveReadyAt, YOU_DIED_MS } from "./berserker.ts"
 import { playerCombat } from "./stats.ts"
 import { freshState, reduce } from "./reducer.ts"
 import { biomeOf, describeEnemy, FOREST, poolOf, waveOf } from "./world.ts"
@@ -152,6 +152,10 @@ describe("boss", () => {
     expect(revived.floor).toBe(1)
     expect(revived.playerHp).toBe(playerMaxHp(0))
     expect(revived.fatalAt).toBe(0)
+    expect(revived.lastHitAt).toBe(0)
+    expect(revived.nextPlayerHitAt - reviveReadyAt(50)).toBe(
+      berserkerPostKillDelayMs(playerCombat(revived).interval),
+    )
     expect(revived.enemyHp).toBe(enemyMaxHp(1, false))
   })
 
@@ -208,6 +212,25 @@ describe("fight", () => {
     expect(revived.enemyHp).toBe(20)
     expect(revived.enemyKind).toBe(start.enemyKind)
     expect(revived.fatalAt).toBe(0)
+    expect(revived.lastHitAt).toBe(0)
+    expect(revived.nextPlayerHitAt - reviveReadyAt(50)).toBe(
+      berserkerPostKillDelayMs(playerCombat(revived).interval),
+    )
+  })
+
+  it("refills health during the you-died countdown", () => {
+    const start = {
+      ...freshState(),
+      playerHp: 1,
+      enemyHp: 20,
+      nextPlayerHitAt: 9_000,
+      nextEnemyHitAt: 50,
+    }
+    const dead = reduce(start, { type: "tick", now: 50 }, calm)
+    const mid = reduce(dead, { type: "tick", now: deathDownStart(50) + YOU_DIED_MS / 2 }, calm)
+    expect(mid.playerHp).toBeCloseTo(playerMaxHp(0) / 2, 5)
+    const filled = reduce(dead, { type: "tick", now: deathDownStart(50) + YOU_DIED_MS }, calm)
+    expect(filled.playerHp).toBe(playerMaxHp(0))
   })
 
   it("does not let the pack swing while you are down", () => {

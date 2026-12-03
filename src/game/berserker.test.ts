@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest"
 import { BASE_SWING_MS, MIN_SWING_MS } from "./balance.ts"
 import {
   BERSERKER_BASE_FPS,
+  BERSERKER_BATTLE_FRAME_COUNT,
   BERSERKER_DEATH_FRAME_COUNT,
+  BERSERKER_DEATH_START,
   BERSERKER_FRAME_COUNT,
+  BERSERKER_REVIVE_START,
   BERSERKER_HIT_FRAME,
   BERSERKER_IDLE_FRAME_COUNT,
   DEATH_WINDUP_MS,
@@ -14,8 +17,10 @@ import {
   berserkerFrameMs,
   berserkerIdleLoopMs,
   berserkerPostKillDelayMs,
+  deathDownStart,
   deathFrame,
   deathPhase,
+  hpWhileDown,
   reviveReadyAt,
   youDiedSecondsLeft,
 } from "./berserker.ts"
@@ -126,25 +131,35 @@ describe("berserker death animation", () => {
     expect(deathPhase(fatal, fatal)).toBe("windup")
     expect(deathPhase(fatal, fatal + DEATH_WINDUP_MS - 1)).toBe("windup")
     expect(deathPhase(fatal, fatal + DEATH_WINDUP_MS)).toBe("dying")
-    expect(deathFrame(fatal, fatal + DEATH_WINDUP_MS)).toBe(0)
+    expect(BERSERKER_BATTLE_FRAME_COUNT).toBe(25)
+    expect(deathFrame(fatal, fatal + DEATH_WINDUP_MS)).toBe(BERSERKER_DEATH_START)
     expect(deathFrame(fatal, fatal + DEATH_WINDUP_MS + collapse - 1)).toBe(
-      BERSERKER_DEATH_FRAME_COUNT - 1,
+      BERSERKER_DEATH_START + BERSERKER_DEATH_FRAME_COUNT - 1,
     )
   })
 
-  it("holds the last frame through the you-died countdown", () => {
-    const downAt = fatal + DEATH_WINDUP_MS + collapse
+  it("holds the last death frame through the you-died countdown", () => {
+    const downAt = deathDownStart(fatal)
     expect(deathPhase(fatal, downAt)).toBe("down")
-    expect(deathFrame(fatal, downAt)).toBe(BERSERKER_DEATH_FRAME_COUNT - 1)
+    expect(deathFrame(fatal, downAt)).toBe(BERSERKER_DEATH_START + BERSERKER_DEATH_FRAME_COUNT - 1)
     expect(youDiedSecondsLeft(fatal, downAt)).toBe(5)
     expect(youDiedSecondsLeft(fatal, downAt + YOU_DIED_MS - 1)).toBe(1)
   })
 
-  it("plays the collapse backwards to stand back up", () => {
-    const reviveAt = fatal + DEATH_WINDUP_MS + collapse + YOU_DIED_MS
+  it("fills health across the you-died window", () => {
+    const downAt = deathDownStart(fatal)
+    expect(hpWhileDown(fatal, downAt, 100)).toBe(0)
+    expect(hpWhileDown(fatal, downAt + YOU_DIED_MS / 2, 100)).toBe(50)
+    expect(hpWhileDown(fatal, downAt + YOU_DIED_MS, 100)).toBe(100)
+  })
+
+  it("plays the stored revive frames after the countdown", () => {
+    const reviveAt = deathDownStart(fatal) + YOU_DIED_MS
     expect(deathPhase(fatal, reviveAt)).toBe("reviving")
-    expect(deathFrame(fatal, reviveAt)).toBe(BERSERKER_DEATH_FRAME_COUNT - 1)
-    expect(deathFrame(fatal, reviveAt + collapse - 1)).toBe(0)
+    expect(deathFrame(fatal, reviveAt)).toBe(BERSERKER_REVIVE_START)
+    expect(deathFrame(fatal, reviveAt + collapse - 1)).toBe(
+      BERSERKER_REVIVE_START + BERSERKER_DEATH_FRAME_COUNT - 1,
+    )
     expect(reviveReadyAt(fatal)).toBe(reviveAt + collapse)
     expect(deathPhase(fatal, reviveReadyAt(fatal))).toBe("alive")
   })
