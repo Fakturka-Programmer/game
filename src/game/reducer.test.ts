@@ -154,11 +154,21 @@ describe("fight", () => {
     expect(hit.nextEnemyHitAt).toBe(1_000 + enemyInterval(1, false))
   })
 
-  it("restarts the same farm stage if trash kills you", () => {
-    const start = { ...freshState(), playerHp: 1, nextPlayerHitAt: 9_000, nextEnemyHitAt: 50 }
+  it("keeps the farm pack wounded if trash knocks you down", () => {
+    const start = {
+      ...freshState(),
+      playerHp: 1,
+      enemyHp: 20,
+      nextPlayerHitAt: 9_000,
+      nextEnemyHitAt: 50,
+    }
     const dead = reduce(start, { type: "tick", now: 50 }, calm)
     expect(dead.floor).toBe(1)
     expect(dead.fightingBoss).toBe(false)
+    expect(dead.enemyHp).toBe(20)
+    expect(dead.enemyKind).toBe(start.enemyKind)
+    expect(dead.playerHp).toBe(playerMaxHp(0))
+    expect(dead.notice).toContain("жив")
   })
 })
 
@@ -219,6 +229,20 @@ describe("gear", () => {
     }
     const { state } = killCurrent(start, 0, greedy)
     expect(state.inventory[0]?.tier).toBe(2)
+  })
+
+  it("still drops loot from a slow 1-6 farm kill", () => {
+    const start = {
+      ...freshState(),
+      floor: 6,
+      enemyHp: enemyMaxHp(6, false),
+      levels: { attack: 6, health: 6, attackSpeed: 6, critChance: 0, critDamage: 0 },
+      playerHp: playerMaxHp(6),
+    }
+    const { state } = killCurrent(start, 0, greedy)
+    expect(state.kills).toBe(1)
+    expect(state.inventory.length).toBeGreaterThan(0)
+    expect(state.inventory[0]?.tier).toBe(6)
   })
 
   it("equips a bag sword into the sword slot and raises attack", () => {

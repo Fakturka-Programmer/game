@@ -39,8 +39,25 @@ export const CRIT_CHANCE_CAP = 0.6
 export const INVENTORY_CAP = 24
 export const LOOT_TOAST_MS = 3200
 
-export const FARM_DROP_CHANCE = 0.22
-export const BOSS_SECOND_DROP_CHANCE = 0.35
+/**
+ * Floor-invariant loot intensity.
+ *
+ * Drops are a Poisson clock with rate λ that does not depend on floor. A kill
+ * that lasted t seconds is one Bernoulli trial:
+ *   P(drop) = min(cap, 1 − exp(−λ t))
+ *
+ * Expected items per minute of successful farm stay near λ on 1-1 and 1-6:
+ * a 6s rat and a 24s slog pay the same cadence, not the same per-kill %.
+ * Floor only changes which piece (tier / rarity), never how often pieces appear.
+ *
+ * λ ≈ 1.8 / min → about 15–18 items per 10 minutes of farm. Hardcore: one
+ * farm kill never rolls two items, and a two-minute slog still is not free.
+ * Bosses always drop one piece; a second roll is a separate static chance.
+ */
+export const FARM_DROP_RATE_PER_MIN = 1.8
+export const FARM_DROP_CHANCE_CAP = 0.5
+export const REF_FARM_TTK_MS = 5500
+export const BOSS_SECOND_DROP_CHANCE = 0.25
 
 export const RARITY_MULT: Record<Rarity, number> = {
   grey: 1,
@@ -133,6 +150,16 @@ export function averageDamage(levels: Levels): number {
   return damage * (1 - chance) + damage * multiplier * chance
 }
 
-export function dropChance(boss: boolean): number {
-  return boss ? 1 : FARM_DROP_CHANCE
+export function farmDropChance(ttkMs = REF_FARM_TTK_MS): number {
+  const minutes = Math.max(MIN_SWING_MS, ttkMs) / 60_000
+  return Math.min(FARM_DROP_CHANCE_CAP, 1 - Math.exp(-FARM_DROP_RATE_PER_MIN * minutes))
+}
+
+export function expectedFarmDropsPerMinute(ttkMs: number): number {
+  if (ttkMs <= 0) return 0
+  return (60_000 / ttkMs) * farmDropChance(ttkMs)
+}
+
+export function dropChance(boss: boolean, ttkMs = REF_FARM_TTK_MS): number {
+  return boss ? 1 : farmDropChance(ttkMs)
 }

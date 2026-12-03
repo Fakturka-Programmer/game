@@ -20,7 +20,7 @@ import {
   targetSlot,
 } from "./items.ts"
 import { dropLuck, pickRarity } from "./rarity.ts"
-import { playerCombat } from "./stats.ts"
+import { forecastFight, playerCombat } from "./stats.ts"
 import { pickEnemyKind } from "./world.ts"
 import type { EquipSlot, GameState, Item, UpgradeId } from "./types.ts"
 
@@ -190,7 +190,7 @@ function strike(state: GameState, now: number, rng: Rng): GameState {
   const extra: Partial<GameState> = {
     gold,
     kills,
-    notice: null,
+    notice: drops.notice,
     inventory: drops.inventory,
     itemSerial: drops.itemSerial,
     lootToasts: drops.lootToasts,
@@ -224,10 +224,11 @@ function expireLootToasts(state: GameState, now: number): GameState {
 
 function collectDrops(state: GameState, now: number, rng: Rng): Pick<
   GameState,
-  "inventory" | "itemSerial" | "lootToasts" | "unseenLoot"
+  "inventory" | "itemSerial" | "lootToasts" | "unseenLoot" | "notice"
 > {
   const rolled: Item[] = []
   let serial = state.itemSerial
+  const ttk = forecastFight(playerCombat(state), state.floor, state.fightingBoss).ttk
 
   const rollOne = () => {
     const item = createItem(
@@ -244,7 +245,7 @@ function collectDrops(state: GameState, now: number, rng: Rng): Pick<
   if (state.fightingBoss) {
     rollOne()
     if (rng() < BOSS_SECOND_DROP_CHANCE) rollOne()
-  } else if (rng() < dropChance(false)) {
+  } else if (rng() < dropChance(false, ttk)) {
     rollOne()
   }
 
@@ -256,11 +257,13 @@ function collectDrops(state: GameState, now: number, rng: Rng): Pick<
     kept.push(item)
   }
   const toasts = kept.map((item) => ({ id: item.id, item, droppedAt: now }))
+  const discarded = rolled.length > 0 && kept.length < rolled.length
   return {
     inventory,
     itemSerial: serial,
     lootToasts: [...state.lootToasts, ...toasts].slice(-4),
     unseenLoot: state.unseenLoot + kept.length,
+    notice: discarded ? "Сумка полна. Добыча пропала." : null,
   }
 }
 
@@ -279,12 +282,25 @@ function enemyStrike(state: GameState, now: number, rng: Rng): GameState {
     ),
   }
   if (playerHp > 0) return hit
-  return spawn(hit, state.floor, false, now, rng, {
+  if (state.fightingBoss) {
+    return spawn(hit, state.floor, false, now, rng, {
+      playerHp: combat.maxHp,
+      notice: "Босс вас сбил. Снова фарм этого этапа.",
+    })
+  }
+  return recoverFarm(hit, now)
+}
+
+function recoverFarm(state: GameState, now: number): GameState {
+  const combat = playerCombat(state)
+  return {
+    ...state,
     playerHp: combat.maxHp,
-    notice: state.fightingBoss
-      ? "Босс вас сбил. Снова фарм этого этапа."
-      : "Вас сбили. Этап начинается заново.",
-  })
+    nextPlayerHitAt: now + Math.min(280, Math.round(combat.interval * 0.35)),
+    nextEnemyHitAt: now + enemyInterval(state.floor, false),
+    floats: [],
+    notice: "Вас сбили. Зверь ещё жив.",
+  }
 }
 
 function equipItem(state: GameState, id: number): GameState {
