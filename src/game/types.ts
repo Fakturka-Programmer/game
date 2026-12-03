@@ -91,6 +91,9 @@ export type GameState = {
   lastHitAt: number
   /** Killing blow time; 0 while the berserker is up. */
   fatalAt: number
+  lastEnemyHitAt: number
+  /** Rat death clip start; 0 while the enemy is up. */
+  enemyFatalAt: number
   nextPlayerHitAt: number
   nextEnemyHitAt: number
   kills: number
