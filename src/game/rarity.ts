@@ -24,10 +24,10 @@ type Rng = () => number
  *
  * q starts ~7% on 1-1 (green is the chase) and saturates toward ~25% in late
  * chapters so blue/purple/yellow/red appear as a thin tail, not a flood.
- * Expected first chase piece at on-level farm (~2 drops/min):
+ * Item cadence itself is floor-invariant (see farmDropChance); this table is
+ * only the color mix of a drop that already happened.
+ * Expected first chase piece at on-level farm (~1.8 drops/min):
  *   green  ~8 min, blue ~40 min, purple ~3 h, yellow ~8 h, red ~1 day.
- * Going back a few stages cuts TTK and multiplies drops/min — that's the
- * reason to farm 1-2 for a green set instead of slogging on 1-4.
  */
 export function dropLuck(levels: Levels): number {
   const total =

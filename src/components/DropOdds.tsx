@@ -1,6 +1,10 @@
 import { useState } from "react"
 import { createPortal } from "react-dom"
 import { CircleHelp } from "lucide-react"
+import {
+  BOSS_SECOND_DROP_CHANCE,
+  FARM_DROP_RATE_PER_MIN,
+} from "../game/balance.ts"
 import { formatDecimal, stageTag } from "../game/content.ts"
 import {
   dropLuck,
@@ -53,8 +57,18 @@ export function DropOdds({ state }: { state: GameState }) {
             >
               <p className="font-display text-sm text-bone">Добыча · {stageTag(state.floor)}</p>
               <p className="mt-0.5 text-[11px] text-muted-foreground">
-                Шанс редкости при выпадении. Чем глубже этап, тем длиннее редкий хвост; прокачка берсерка чуть тянет его вверх.
+                Темп вещей один на всех этажах. Глубже меняется только редкость; прокачка берсерка чуть тянет редкий хвост вверх.
               </p>
+              <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-xs">
+                <span className="text-muted-foreground">С моба</span>
+                <span className="tabular-nums text-bone" data-testid="odds-farm-rate">
+                  {formatDecimal(FARM_DROP_RATE_PER_MIN)} / мин
+                </span>
+                <span className="text-muted-foreground">С босса</span>
+                <span className="tabular-nums text-bone" data-testid="odds-boss-rate">
+                  всегда + {formatDropChance(BOSS_SECOND_DROP_CHANCE)} вторая
+                </span>
+              </div>
               <div className="mt-2 grid grid-cols-[1fr_auto_auto] items-center gap-x-3 gap-y-1 text-xs">
                 <span />
                 <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Фарм</span>
