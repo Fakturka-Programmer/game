@@ -1,8 +1,5 @@
-const modules = import.meta.glob("../assets/berserker/*.png", {
-  eager: true,
-  import: "default",
-}) as Record<string, string>
+import sheet from "../assets/berserker/sheet.png"
 
-export const BERSERKER_FRAME_URLS = Object.entries(modules)
-  .sort(([left], [right]) => left.localeCompare(right))
-  .map(([, url]) => url)
+export const BERSERKER_SHEET_URL = sheet
+export const BERSERKER_SHEET_FRAME_WIDTH = 552
+export const BERSERKER_SHEET_FRAME_HEIGHT = 512
