@@ -296,7 +296,8 @@ describe("floors", () => {
     expect(poolOf(11).map((entry) => entry.kind)).toEqual(["scorpion", "worm", "lizard"])
     expect(enemyMaxHp(1, true)).toBeGreaterThan(enemyMaxHp(1, false) * 2)
     expect(goldReward(1, true)).toBeGreaterThan(goldReward(1, false) * 4)
-    expect(enemyInterval(30, true)).toBeGreaterThanOrEqual(340)
+    expect(enemyInterval(30, true)).toBe(1000)
+    expect(enemyInterval(1, false)).toBe(1000)
   })
 })
 

@@ -115,10 +115,8 @@ export function enemyDamage(floor: number, boss: boolean): number {
   return Math.max(1, Math.round(raw))
 }
 
-export function enemyInterval(floor: number, boss: boolean): number {
-  const safe = Math.max(1, floor)
-  const ms = Math.max(620, 1250 * 0.985 ** (safe - 1))
-  return Math.round(boss ? ms * 0.72 : ms)
+export function enemyInterval(_floor: number, _boss: boolean): number {
+  return 1000
 }
 
 export function upgradeCost(id: UpgradeId, level: number): number {

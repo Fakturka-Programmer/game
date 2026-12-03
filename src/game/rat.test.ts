@@ -20,10 +20,21 @@ describe("rat clips", () => {
     expect(ratIdleFrame(10_125, 10_000)).toBe(RAT_IDLE_OFFSET + 1)
   })
 
-  it("bites on the damage tick", () => {
+  it("bites on the damage tick and stays on the attack clip", () => {
     const hitAt = 10_000
-    const interval = 1250
+    const interval = 1000
     expect(ratAttackFrame(hitAt, hitAt, hitAt + interval, interval)).toBe(RAT_ATTACK_OFFSET + RAT_HIT_FRAME)
+    expect(ratAttackFrame(hitAt + 1, hitAt, hitAt + interval, interval)).toBeLessThan(RAT_IDLE_OFFSET)
+    expect(
+      ratSheetFrame({
+        now: hitAt + 50,
+        lastEnemyHitAt: hitAt,
+        nextEnemyHitAt: hitAt + interval,
+        intervalMs: interval,
+        enemyFatalAt: 0,
+        playerFatalAt: 0,
+      }),
+    ).toBeLessThan(RAT_IDLE_OFFSET)
   })
 
   it("plays death once and holds the last pose", () => {

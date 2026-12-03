@@ -68,7 +68,7 @@ export function Berserker({
     return () => cancelAnimationFrame(raf)
   }, [idle, lastHitAt, nextHitAt, intervalMs, fatalAt])
 
-  const box = large ? "h-56 sm:h-72" : compact ? "h-28 sm:h-32" : "h-44 sm:h-56"
+  const box = large ? "h-56 sm:h-72" : compact ? "h-32 sm:h-36" : "h-52 sm:h-64"
   const frames = idle ? BERSERKER_IDLE_FRAME_COUNT : BERSERKER_BATTLE_FRAME_COUNT
   const shown = collapsing ? deathFrame(fatalAt, now) : frame
   const sheet = idle ? BERSERKER_IDLE_SHEET_URL : BERSERKER_SHEET_URL
@@ -117,7 +117,7 @@ export function Beast({
   compact = false,
   lastEnemyHitAt = 0,
   nextEnemyHitAt = 0,
-  enemyIntervalMs = 1250,
+  enemyIntervalMs = 1000,
   enemyFatalAt = 0,
   playerFatalAt = 0,
 }: {
@@ -215,20 +215,23 @@ function RatSprite({
     return () => cancelAnimationFrame(raf)
   }, [lastEnemyHitAt, nextEnemyHitAt, enemyIntervalMs, enemyFatalAt, playerFatalAt])
 
-  const box = huge
+  const height = huge
     ? compact
-      ? "h-32 w-44"
-      : "h-56 w-72 sm:h-80 sm:w-[28rem]"
+      ? "h-36"
+      : "h-48 sm:h-56"
     : compact
-      ? "h-24 w-36 sm:h-28 sm:w-40"
-      : "h-40 w-56 sm:h-52 sm:w-72"
-  const flinch = flinchKey > 0 && enemyFatalAt <= 0 && playerFatalAt <= 0
+      ? "h-20 sm:h-24"
+      : "h-28 sm:h-32"
+  void flinchKey
 
   return (
-    <div key={flinchKey} className={flinch ? "beast-flinch" : undefined}>
+    <div className="flex justify-center">
       <div
-        className={`relative overflow-hidden ${box}`}
-        style={{ aspectRatio: `${RAT_SHEET_FRAME_WIDTH} / ${RAT_SHEET_FRAME_HEIGHT}` }}
+        className={`relative overflow-hidden ${height}`}
+        style={{
+          aspectRatio: `${RAT_SHEET_FRAME_WIDTH} / ${RAT_SHEET_FRAME_HEIGHT}`,
+          width: "auto",
+        }}
         data-testid="rat"
         data-frame={frame}
       >
@@ -242,6 +245,7 @@ function RatSprite({
           className="absolute top-0 left-0 h-full max-w-none"
           style={{
             width: `${RAT_SHEET_FRAME_COUNT * 100}%`,
+            height: "100%",
             transform: `translate3d(-${(frame / RAT_SHEET_FRAMES) * 100}%, 0, 0)`,
           }}
         />
