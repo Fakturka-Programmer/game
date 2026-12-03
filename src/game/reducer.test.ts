@@ -10,6 +10,7 @@ import {
 import { ru } from "./content.ts"
 import { bossDustRange, emptyLootFilter } from "./dust.ts"
 import { emptyEquipped, meanItem } from "./items.ts"
+import { berserkerPostKillDelayMs } from "./berserker.ts"
 import { playerCombat } from "./stats.ts"
 import { freshState, reduce } from "./reducer.ts"
 import { biomeOf, describeEnemy, FOREST, poolOf, waveOf } from "./world.ts"
@@ -64,6 +65,13 @@ describe("farm", () => {
     expect(state.enemyKind).not.toBe("rat")
     expect(FOREST.some((entry) => entry.kind === state.enemyKind)).toBe(true)
   })
+
+  it("waits for the swing to recover before the next farm poke", () => {
+    const { state } = killCurrent(freshState())
+    expect(state.nextPlayerHitAt - state.lastHitAt).toBe(
+      berserkerPostKillDelayMs(playerCombat(state).interval),
+    )
+  })
 })
 
 describe("boss", () => {
@@ -73,6 +81,12 @@ describe("boss", () => {
     expect(boss.floor).toBe(1)
     expect(boss.enemyHp).toBe(enemyMaxHp(1, true))
     expect(describeEnemy(boss.enemyKind, true).boss).toBe(true)
+  })
+
+  it("keeps the in-flight swing when you challenge the boss mid-cycle", () => {
+    const farm = { ...freshState(), lastHitAt: 1_000, nextPlayerHitAt: 2_000 }
+    const boss = reduce(farm, { type: "challenge-boss", now: 1_200 }, calm)
+    expect(boss.nextPlayerHitAt).toBe(2_000)
   })
 
   it("picks a different forest beast for the boss", () => {
@@ -88,6 +102,14 @@ describe("boss", () => {
     expect(state.fightingBoss).toBe(false)
     expect(state.floor).toBe(2)
     expect(state.enemyHp).toBe(enemyMaxHp(2, false))
+  })
+
+  it("waits for the swing to recover after a boss kill too", () => {
+    const start = reduce(freshState(), { type: "challenge-boss", now: 10 }, calm)
+    const { state } = killCurrent(start, 10)
+    expect(state.nextPlayerHitAt - state.lastHitAt).toBe(
+      berserkerPostKillDelayMs(playerCombat(state).interval),
+    )
   })
 
   it("chains into the next boss when next is on", () => {
