@@ -8,7 +8,7 @@ function gameReducer(state: GameState, action: Action): GameState {
   return reduce(state, action)
 }
 
-export function useGame() {
+export function useGame(paused = false) {
   const [state, dispatch] = useReducer(gameReducer, undefined, readSave)
   const stateRef = useRef(state)
 
@@ -17,6 +17,7 @@ export function useGame() {
   })
 
   useEffect(() => {
+    if (paused) return
     let frame = 0
     const loop = () => {
       dispatch({ type: "tick", now: Date.now() })
@@ -24,7 +25,7 @@ export function useGame() {
     }
     frame = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(frame)
-  }, [])
+  }, [paused])
 
   useEffect(() => {
     const save = () => writeSave(stateRef.current)

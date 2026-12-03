@@ -28,7 +28,7 @@ export default function App() {
     seenLoot,
     dismiss,
     reset,
-  } = useGame()
+  } = useGame(panel !== null)
 
   return (
     <main className="relative h-dvh w-full overflow-hidden text-foreground">

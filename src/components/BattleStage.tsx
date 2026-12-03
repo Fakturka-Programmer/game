@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react"
 import { enemyMaxHp } from "../game/balance.ts"
+import { deathPhase, youDiedSecondsLeft } from "../game/berserker.ts"
 import { playerCombat } from "../game/stats.ts"
 import { describeEnemy } from "../game/world.ts"
 import type { GameState } from "../game/types.ts"
@@ -17,6 +19,7 @@ export function BattleStage({ state, compact = false }: { state: GameState; comp
     <div
       className={`relative flex min-h-0 flex-1 flex-col justify-end ${compact ? "pb-1" : "pb-[18vh] sm:pb-[16vh]"}`}
     >
+      <YouDiedBanner fatalAt={state.fatalAt} compact={compact} />
       <div
         className={`relative mx-auto flex w-full max-w-3xl items-end justify-center px-2 ${compact ? "gap-4 sm:gap-8" : "gap-6 sm:gap-16"}`}
       >
@@ -39,6 +42,7 @@ export function BattleStage({ state, compact = false }: { state: GameState; comp
             lastHitAt={state.lastHitAt}
             nextHitAt={state.nextPlayerHitAt}
             intervalMs={playerCombat(state).interval}
+            fatalAt={state.fatalAt}
             hurtKey={state.hurtSerial}
             compact={compact}
           />
@@ -68,6 +72,36 @@ export function BattleStage({ state, compact = false }: { state: GameState; comp
           </div>
           <Beast kind={enemy.kind} flinchKey={state.hitSerial} boss={enemy.boss} compact={compact} />
         </div>
+      </div>
+    </div>
+  )
+}
+
+function YouDiedBanner({ fatalAt, compact }: { fatalAt: number; compact: boolean }) {
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    if (fatalAt <= 0) return
+    let raf = 0
+    const loop = () => {
+      setNow(Date.now())
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [fatalAt])
+
+  if (compact || deathPhase(fatalAt, now) !== "down") return null
+  const seconds = youDiedSecondsLeft(fatalAt, now)
+
+  return (
+    <div
+      className="pointer-events-none absolute inset-x-0 top-[8%] z-30 flex justify-center px-4"
+      data-testid="you-died"
+    >
+      <div className="rounded-2xl bg-black/80 px-6 py-4 text-center ring-1 ring-ember/60">
+        <p className="font-display text-2xl tracking-wide text-ember sm:text-3xl">Вы умерли</p>
+        <p className="mt-2 text-sm text-bone/80 tabular-nums">Возрождение через {seconds} с</p>
       </div>
     </div>
   )

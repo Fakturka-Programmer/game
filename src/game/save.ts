@@ -58,15 +58,20 @@ export function readSave(): GameState {
 
 export function writeSave(state: GameState): void {
   if (typeof localStorage === "undefined") return
+  const dying = state.fatalAt > 0 || state.playerHp <= 0
+  const combat = playerCombat(state)
+  const fightingBoss = dying ? false : state.fightingBoss
+  const enemyHp = dying && state.fightingBoss ? enemyMaxHp(state.floor, false) : state.enemyHp
+  const playerHp = dying ? combat.maxHp : state.playerHp
   const payload: Persisted = {
     gold: state.gold,
     floor: state.floor,
     clearedFloor: state.clearedFloor,
-    fightingBoss: state.fightingBoss,
-    nextBoss: state.nextBoss,
+    fightingBoss,
+    nextBoss: dying ? false : state.nextBoss,
     enemyKind: state.enemyKind,
-    enemyHp: state.enemyHp,
-    playerHp: state.playerHp,
+    enemyHp,
+    playerHp,
     levels: state.levels,
     lastHitAt: state.lastHitAt,
     nextPlayerHitAt: state.nextPlayerHitAt,
@@ -121,6 +126,7 @@ function stateFromPersisted(data: Persisted): GameState {
     playerHp: Math.min(maxPlayer, Math.max(1, data.playerHp)),
     levels: data.levels,
     lastHitAt: data.lastHitAt,
+    fatalAt: 0,
     nextPlayerHitAt: data.nextPlayerHitAt,
     nextEnemyHitAt: data.nextEnemyHitAt,
     kills: Math.max(0, Math.floor(data.kills)),

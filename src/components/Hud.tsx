@@ -58,7 +58,7 @@ export function Hud({
       </div>
 
       <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2">
-        {state.fightingBoss ? (
+        {state.fatalAt > 0 ? null : state.fightingBoss ? (
           <>
             <Button
               type="button"

@@ -89,6 +89,8 @@ export type GameState = {
   playerHp: number
   levels: Levels
   lastHitAt: number
+  /** Killing blow time; 0 while the berserker is up. */
+  fatalAt: number
   nextPlayerHitAt: number
   nextEnemyHitAt: number
   kills: number
