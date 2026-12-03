@@ -11,7 +11,7 @@ export function berserkerIdleLoopMs(): number {
 /** Thrust that must land on the combat hit. */
 export const BERSERKER_HIT_FRAME = 5
 
-/** Spawn sets the next swing sooner than a full interval; compress to that gap. */
+/** Spawn can start a fight sooner than a full interval; compress to that gap. */
 export function berserkerPeriod(lastHitAt: number, nextHitAt: number, intervalMs: number): number {
   const interval = Math.max(1, intervalMs)
   if (lastHitAt > 0 && nextHitAt > lastHitAt) {
@@ -25,10 +25,22 @@ export function berserkerFps(intervalMs: number): number {
   return BERSERKER_BASE_FPS * (BASE_SWING_MS / Math.max(1, intervalMs))
 }
 
+export function berserkerFrameMs(intervalMs: number): number {
+  return 1000 / berserkerFps(intervalMs)
+}
+
+/**
+ * After a killing blow, wait for recovery to frame 0 and a full wind-up
+ * at the current attack speed, so the next poke is not a sped-up clip.
+ */
+export function berserkerPostKillDelayMs(intervalMs: number): number {
+  return Math.round(BERSERKER_FRAME_COUNT * berserkerFrameMs(intervalMs))
+}
+
 /**
  * Wind-up toward nextPlayerHitAt, impact on the swing that just landed
- * (lastHitAt), recovery after. Attack speed — and the short post-kill
- * delay — only change fps. The hit frame stays locked to the damage tick.
+ * (lastHitAt), recovery after. Attack speed changes fps. The hit frame
+ * stays locked to the damage tick.
  */
 export function berserkerFrame(
   now: number,

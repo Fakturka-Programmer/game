@@ -7,7 +7,9 @@ import {
   BERSERKER_IDLE_FRAME_COUNT,
   berserkerFps,
   berserkerFrame,
+  berserkerFrameMs,
   berserkerIdleLoopMs,
+  berserkerPostKillDelayMs,
 } from "./berserker.ts"
 
 describe("berserker swing animation", () => {
@@ -62,7 +64,7 @@ describe("berserker swing animation", () => {
     expect(berserkerFrame(hitAt - frameMs, 0, hitAt, interval)).toBe(BERSERKER_HIT_FRAME - 1)
   })
 
-  it("compresses the cycle when the next hit is the short post-kill delay", () => {
+  it("compresses the cycle only when a fight starts sooner than a full swing", () => {
     const hitAt = 8_000
     const nextHit = hitAt + 280
     expect(berserkerFrame(hitAt, hitAt, nextHit, BASE_SWING_MS)).toBe(BERSERKER_HIT_FRAME)
@@ -74,5 +76,34 @@ describe("berserker swing animation", () => {
     expect(midFrame).not.toBe(BERSERKER_HIT_FRAME)
     expect(midFrame).toBeGreaterThanOrEqual(0)
     expect(midFrame).toBeLessThan(BERSERKER_FRAME_COUNT)
+  })
+
+  it("holds a post-kill pause so recovery reaches frame 0 at the current fps", () => {
+    const hitAt = 8_000
+    const interval = BASE_SWING_MS
+    const delay = berserkerPostKillDelayMs(interval)
+    expect(delay).toBe(Math.round(BERSERKER_FRAME_COUNT * berserkerFrameMs(interval)))
+    expect(delay).toBeGreaterThan(interval)
+
+    const nextHit = hitAt + delay
+    const frameMs = berserkerFrameMs(interval)
+    expect(berserkerFrame(hitAt + frameMs, hitAt, nextHit, interval)).toBe(BERSERKER_HIT_FRAME + 1)
+    expect(
+      berserkerFrame(
+        hitAt + (BERSERKER_FRAME_COUNT - BERSERKER_HIT_FRAME - 1) * frameMs,
+        hitAt,
+        nextHit,
+        interval,
+      ),
+    ).toBe(BERSERKER_FRAME_COUNT - 1)
+    expect(
+      berserkerFrame(
+        hitAt + (BERSERKER_FRAME_COUNT - BERSERKER_HIT_FRAME) * frameMs,
+        hitAt,
+        nextHit,
+        interval,
+      ),
+    ).toBe(0)
+    expect(berserkerFrame(nextHit, nextHit, nextHit + interval, interval)).toBe(BERSERKER_HIT_FRAME)
   })
 })

@@ -29,6 +29,7 @@ import {
   targetSlot,
 } from "./items.ts"
 import { dropLuck, pickRarity } from "./rarity.ts"
+import { berserkerPostKillDelayMs } from "./berserker.ts"
 import { playerCombat } from "./stats.ts"
 import { pickEnemyKind } from "./world.ts"
 import type { EquipSlot, GameState, Item, Rarity, UpgradeId } from "./types.ts"
@@ -148,6 +149,15 @@ function buy(state: GameState, id: UpgradeId): GameState {
   return { ...state, gold: state.gold - cost, levels, playerHp }
 }
 
+function spawnEngageDelayMs(interval: number): number {
+  return Math.min(280, Math.round(interval * 0.35))
+}
+
+function swingDelayAfterSpawn(interval: number, extra: Partial<GameState>): number {
+  if (typeof extra.kills === "number") return berserkerPostKillDelayMs(interval)
+  return spawnEngageDelayMs(interval)
+}
+
 function spawn(
   state: GameState,
   floor: number,
@@ -166,7 +176,7 @@ function spawn(
     fightingBoss,
     enemyKind,
     enemyHp: enemyMaxHp(floor, fightingBoss),
-    nextPlayerHitAt: now + Math.min(280, Math.round(combat.interval * 0.35)),
+    nextPlayerHitAt: now + swingDelayAfterSpawn(combat.interval, extra),
     nextEnemyHitAt: now + enemyInterval(floor, fightingBoss),
     floats: [],
     playerHp: extra.playerHp ?? combat.maxHp,
@@ -392,7 +402,7 @@ function recoverFarm(state: GameState, now: number): GameState {
   return {
     ...state,
     playerHp: combat.maxHp,
-    nextPlayerHitAt: now + Math.min(280, Math.round(combat.interval * 0.35)),
+    nextPlayerHitAt: now + spawnEngageDelayMs(combat.interval),
     nextEnemyHitAt: now + enemyInterval(state.floor, false),
     floats: [],
     notice: "Вас сбили. Зверь ещё жив.",
