@@ -1,10 +1,7 @@
 import {
   ARMOR_K,
-  CRIT_CHANCE_CAP,
   HASTE_CAP,
   attackDamage,
-  critChance,
-  critMultiplier,
   healthRegen,
   enemyDamage,
   enemyInterval,
@@ -37,9 +34,9 @@ export function playerCombat(state: Pick<GameState, "levels" | "equipped">): Pla
   const maxHp = playerMaxHp(state.levels.health) + gear.hp
   const haste = Math.min(HASTE_CAP, gear.attackSpeed)
   const interval = swingInterval(state.levels.attackSpeed, haste)
-  const chance = Math.min(CRIT_CHANCE_CAP, critChance(state.levels.critChance) + gear.critChance)
-  const multiplier = critMultiplier(state.levels.critDamage) + gear.critDamage
-  const avgDamage = attack * (1 - chance) + attack * multiplier * chance
+  const chance = 0
+  const multiplier = 1
+  const avgDamage = attack
   const dps = avgDamage / (interval / 1000)
   const regen = healthRegen(state.levels.healthRegen) + (gear.healthRegen ?? 0)
   return {

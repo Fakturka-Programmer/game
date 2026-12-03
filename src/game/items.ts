@@ -63,15 +63,15 @@ export { RARITY_LABELS } from "./rarity.ts"
 
 /** Mean stats of a common tier-1 piece. Core 6 ≈ +2 atk, +30 HP, +2 armor. */
 export const SLOT_BASE: Record<GearSlot, ItemStats> = {
-  sword: { attack: 2, hp: 0, armor: 0, attackSpeed: 0.03, critChance: 0.01, critDamage: 0.05, healthRegen: 0 },
+  sword: { attack: 2, hp: 0, armor: 0, attackSpeed: 0.03, critChance: 0, critDamage: 0, healthRegen: 0 },
   armor: { attack: 0, hp: 10, armor: 1, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0.12 },
   chainmail: { attack: 0, hp: 7, armor: 1, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0.08 },
   greaves: { attack: 0, hp: 6, armor: 0, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0.06 },
   boots: { attack: 0, hp: 4, armor: 0, attackSpeed: 0.04, critChance: 0, critDamage: 0, healthRegen: 0 },
   shoulders: { attack: 0, hp: 4, armor: 1, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0 },
-  bracers: { attack: 1, hp: 0, armor: 0, attackSpeed: 0.02, critChance: 0.01, critDamage: 0, healthRegen: 0 },
-  ring: { attack: 0, hp: 2, armor: 0, attackSpeed: 0, critChance: 0.01, critDamage: 0.04, healthRegen: 0.15 },
-  amulet: { attack: 0, hp: 3, armor: 0, attackSpeed: 0, critChance: 0.015, critDamage: 0.06, healthRegen: 0.2 },
+  bracers: { attack: 1, hp: 0, armor: 0, attackSpeed: 0.02, critChance: 0, critDamage: 0, healthRegen: 0 },
+  ring: { attack: 0, hp: 2, armor: 0, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0.15 },
+  amulet: { attack: 0, hp: 3, armor: 0, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0.2 },
 }
 
 const NAMES: Record<GearSlot, { forest: string[]; desert: string[] }> = {
@@ -205,8 +205,6 @@ export function itemScore(item: ItemStats): number {
     item.hp * 0.45 +
     item.armor * 3.2 +
     item.attackSpeed * 80 +
-    item.critChance * 90 +
-    item.critDamage * 22 +
     (item.healthRegen ?? 0) * 14
   )
 }

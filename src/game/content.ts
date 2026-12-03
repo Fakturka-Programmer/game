@@ -1,8 +1,6 @@
 import {
   attackDamage,
   attacksPerSecond,
-  critChance,
-  critMultiplier,
   playerMaxHp,
   healthRegen,
   UPGRADE_CAPS,
@@ -72,36 +70,6 @@ export const UPGRADES: UpgradeView[] = [
     next: (state) => speedLabel(state, state.levels.attackSpeed + 1),
   },
   {
-    id: "critChance",
-    name: "Вероятность критического удара",
-    current: (state) => {
-      const base = Math.round(critChance(state.levels.critChance) * 100)
-      const gear = Math.round(gearTotals(state.equipped).critChance * 100)
-      return withGear(String(base), gear, "%")
-    },
-    next: (state) => {
-      const base = Math.round(critChance(state.levels.critChance + 1) * 100)
-      const gear = Math.round(gearTotals(state.equipped).critChance * 100)
-      return withGear(String(base), gear, "%")
-    },
-  },
-  {
-    id: "critDamage",
-    name: "Критический урон",
-    current: (state) => {
-      const base = formatDecimal(critMultiplier(state.levels.critDamage))
-      const gear = gearTotals(state.equipped).critDamage
-      if (gear <= 0) return `×${base}`
-      return `×${base} +${formatDecimal(gear)}`
-    },
-    next: (state) => {
-      const base = formatDecimal(critMultiplier(state.levels.critDamage + 1))
-      const gear = gearTotals(state.equipped).critDamage
-      if (gear <= 0) return `×${base}`
-      return `×${base} +${formatDecimal(gear)}`
-    },
-  },
-  {
     id: "healthRegen",
     name: "Восстановление здоровья",
     current: (state) =>
@@ -143,18 +111,6 @@ export function itemStatLines(item: ItemStats): StatLine[] {
       label: "Скорость",
       text: `+${Math.round(item.attackSpeed * 100)}%`,
     })
-  if (item.critChance)
-    lines.push({
-      key: "critChance",
-      label: "Крит",
-      text: `+${Math.round(item.critChance * 100)}%`,
-    })
-  if (item.critDamage)
-    lines.push({
-      key: "critDamage",
-      label: "Урон крита",
-      text: `+${formatDecimal(item.critDamage)}`,
-    })
   if (item.healthRegen)
     lines.push({
       key: "healthRegen",
@@ -181,18 +137,6 @@ const COMPARE_STATS: { key: keyof ItemStats; label: string; display: (value: num
       label: "Скорость",
       display: (value) => Math.round(value * 100),
       suffix: "%",
-    },
-    {
-      key: "critChance",
-      label: "Крит",
-      display: (value) => Math.round(value * 100),
-      suffix: "%",
-    },
-    {
-      key: "critDamage",
-      label: "Урон крита",
-      display: (value) => Math.round(value * 100) / 100,
-      suffix: "",
     },
     {
       key: "healthRegen",

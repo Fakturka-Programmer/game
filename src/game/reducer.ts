@@ -147,6 +147,7 @@ export function reduce(state: GameState, action: Action, rng: Rng = Math.random)
 }
 
 function buy(state: GameState, id: UpgradeId): GameState {
+  if (id === "critChance" || id === "critDamage") return state
   const level = state.levels[id]
   if (level >= UPGRADE_CAPS[id]) return state
   const cost = skillCost(totalSkillPurchases(state.levels))

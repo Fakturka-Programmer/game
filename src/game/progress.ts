@@ -18,7 +18,7 @@ export function skillCost(purchases: number): number {
 
 export function xpToNextLevel(level: number): number {
   const safe = Math.max(1, Math.floor(level))
-  return Math.round(16 * 1.24 ** (safe - 1))
+  return Math.round(26 * 1.32 ** (safe - 1))
 }
 
 export function xpFromKill(floor: number, boss: boolean): number {
@@ -26,10 +26,9 @@ export function xpFromKill(floor: number, boss: boolean): number {
   return boss ? farm * 5 : farm
 }
 
-/** Points granted when the hero reaches this level (level ≥ 2). */
+/** Reaching this level grants that many skill points (ур. 3 → 3 очка). */
 export function skillPointsForLevel(level: number): number {
-  const safe = Math.max(2, Math.floor(level))
-  return 1 + Math.floor((safe - 2) / 4)
+  return Math.max(1, Math.floor(level))
 }
 
 export function applyXp(

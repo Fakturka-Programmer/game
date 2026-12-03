@@ -1,4 +1,4 @@
-import { Gauge, Heart, HeartPulse, Sparkles, Swords, Zap } from "lucide-react"
+import { Gauge, Heart, HeartPulse, Swords } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { formatGold, nextUpgradeCost, UPGRADES } from "../game/content.ts"
 import { UPGRADE_CAPS } from "../game/balance.ts"
@@ -6,12 +6,10 @@ import type { GameState, UpgradeId } from "../game/types.ts"
 import { LiveSheet } from "./LiveSheet.tsx"
 import { Berserker } from "./figures.tsx"
 
-const ICONS: Record<UpgradeId, typeof Swords> = {
+const ICONS: Partial<Record<UpgradeId, typeof Swords>> = {
   attack: Swords,
   health: Heart,
   attackSpeed: Gauge,
-  critChance: Sparkles,
-  critDamage: Zap,
   healthRegen: HeartPulse,
 }
 
@@ -48,7 +46,7 @@ export function TrainingPanel({
             const cost = nextUpgradeCost(state, upgrade.id)
             const affordable = cost !== null && state.skillPoints >= cost
             const capped = state.levels[upgrade.id] >= UPGRADE_CAPS[upgrade.id]
-            const Icon = ICONS[upgrade.id]
+            const Icon = ICONS[upgrade.id] ?? Swords
             return (
               <div
                 key={upgrade.id}
