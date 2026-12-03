@@ -31,6 +31,7 @@ type Persisted = {
   playerHp: number
   levels: Levels
   lastHitAt: number
+  lastEnemyHitAt?: number
   nextPlayerHitAt: number
   nextEnemyHitAt: number
   kills: number
@@ -61,7 +62,13 @@ export function writeSave(state: GameState): void {
   const dying = state.fatalAt > 0 || state.playerHp <= 0
   const combat = playerCombat(state)
   const fightingBoss = dying ? false : state.fightingBoss
-  const enemyHp = dying && state.fightingBoss ? enemyMaxHp(state.floor, false) : state.enemyHp
+  const maxEnemy = enemyMaxHp(state.floor, fightingBoss)
+  const enemyHp =
+    dying && state.fightingBoss
+      ? enemyMaxHp(state.floor, false)
+      : state.enemyHp <= 0 || state.enemyFatalAt > 0
+        ? maxEnemy
+        : state.enemyHp
   const playerHp = dying ? combat.maxHp : state.playerHp
   const payload: Persisted = {
     gold: state.gold,
@@ -74,6 +81,7 @@ export function writeSave(state: GameState): void {
     playerHp,
     levels: state.levels,
     lastHitAt: state.lastHitAt,
+    lastEnemyHitAt: state.lastEnemyHitAt,
     nextPlayerHitAt: state.nextPlayerHitAt,
     nextEnemyHitAt: state.nextEnemyHitAt,
     kills: state.kills,
@@ -127,6 +135,8 @@ function stateFromPersisted(data: Persisted): GameState {
     levels: data.levels,
     lastHitAt: data.lastHitAt,
     fatalAt: 0,
+    lastEnemyHitAt: data.lastEnemyHitAt ?? 0,
+    enemyFatalAt: 0,
     nextPlayerHitAt: data.nextPlayerHitAt,
     nextEnemyHitAt: data.nextEnemyHitAt,
     kills: Math.max(0, Math.floor(data.kills)),
@@ -174,6 +184,7 @@ function asPersisted(value: unknown): Persisted | null {
     playerHp,
     levels,
     lastHitAt: asFinite(data.lastHitAt) ?? 0,
+    lastEnemyHitAt: asFinite(data.lastEnemyHitAt) ?? 0,
     nextPlayerHitAt: asFinite(data.nextPlayerHitAt) ?? 0,
     nextEnemyHitAt: asFinite(data.nextEnemyHitAt) ?? 0,
     kills: asFinite(data.kills) ?? 0,

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { enemyMaxHp } from "../game/balance.ts"
+import { enemyInterval, enemyMaxHp } from "../game/balance.ts"
 import { deathPhase, youDiedSecondsLeft } from "../game/berserker.ts"
 import { playerCombat } from "../game/stats.ts"
 import { describeEnemy } from "../game/world.ts"
@@ -68,7 +68,17 @@ export function BattleStage({ state, compact = false }: { state: GameState; comp
               />
             </div>
           </div>
-          <Beast kind={enemy.kind} flinchKey={state.hitSerial} boss={enemy.boss} compact={compact} />
+          <Beast
+            kind={enemy.kind}
+            flinchKey={state.hitSerial}
+            boss={enemy.boss}
+            compact={compact}
+            lastEnemyHitAt={state.lastEnemyHitAt}
+            nextEnemyHitAt={state.nextEnemyHitAt}
+            enemyIntervalMs={enemyInterval(state.floor, state.fightingBoss)}
+            enemyFatalAt={state.enemyFatalAt}
+            playerFatalAt={state.fatalAt}
+          />
         </div>
       </div>
     </div>

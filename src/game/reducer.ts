@@ -30,6 +30,7 @@ import {
 } from "./items.ts"
 import { dropLuck, pickRarity } from "./rarity.ts"
 import { berserkerPostKillDelayMs, deathPhase, hpWhileDown, reviveReadyAt } from "./berserker.ts"
+import { ratDeathDoneAt } from "./rat.ts"
 import { playerCombat } from "./stats.ts"
 import { pickEnemyKind } from "./world.ts"
 import type { EquipSlot, GameState, Item, Rarity, UpgradeId } from "./types.ts"
@@ -67,6 +68,8 @@ export function freshState(rng: Rng = Math.random): GameState {
     levels: { attack: 0, health: 0, attackSpeed: 0, critChance: 0, critDamage: 0 },
     lastHitAt: 0,
     fatalAt: 0,
+    lastEnemyHitAt: 0,
+    enemyFatalAt: 0,
     nextPlayerHitAt: 0,
     nextEnemyHitAt: 0,
     kills: 0,
@@ -203,6 +206,8 @@ function spawn(
       extra,
     ),
     nextEnemyHitAt: now + enemyInterval(floor, fightingBoss),
+    lastEnemyHitAt: extra.lastEnemyHitAt ?? 0,
+    enemyFatalAt: extra.enemyFatalAt ?? 0,
     floats: [],
     playerHp: extra.playerHp ?? combat.maxHp,
     fatalAt: extra.fatalAt ?? 0,
@@ -210,17 +215,17 @@ function spawn(
 }
 
 function challengeBoss(state: GameState, now: number, rng: Rng): GameState {
-  if (state.fightingBoss || state.fatalAt > 0) return state
+  if (state.fightingBoss || state.fatalAt > 0 || state.enemyFatalAt > 0) return state
   return spawn(state, state.floor, true, now, rng)
 }
 
 function retreatBoss(state: GameState, now: number, rng: Rng): GameState {
-  if (!state.fightingBoss || state.fatalAt > 0) return state
+  if (!state.fightingBoss || state.fatalAt > 0 || state.enemyFatalAt > 0) return state
   return spawn(state, state.floor, false, now, rng, { notice: null })
 }
 
 function travel(state: GameState, floor: number, now: number, rng: Rng): GameState {
-  if (state.fatalAt > 0) return state
+  if (state.fatalAt > 0 || state.enemyFatalAt > 0) return state
   const dest = Math.max(1, Math.min(state.clearedFloor, Math.floor(floor)))
   if (dest === state.floor && !state.fightingBoss) return state
   return spawn(state, dest, false, now, rng, { notice: null, nextBoss: false })
@@ -233,6 +238,10 @@ function tick(state: GameState, now: number, rng: Rng): GameState {
     if (now >= reviveReadyAt(next.fatalAt)) return finishRevive(next, now, rng)
     return next
   }
+  if (next.enemyFatalAt > 0) {
+    if (now >= ratDeathDoneAt(next.enemyFatalAt)) return finishEnemyKill(next, now, rng)
+    return next
+  }
   const combat = playerCombat(next)
   if (next.nextPlayerHitAt === 0) {
     next = { ...next, nextPlayerHitAt: now + combat.interval }
@@ -241,7 +250,7 @@ function tick(state: GameState, now: number, rng: Rng): GameState {
     next = { ...next, nextEnemyHitAt: now + enemyInterval(next.floor, next.fightingBoss) }
   }
   if (now >= next.nextPlayerHitAt && next.playerHp > 0) next = strike(next, now, rng)
-  if (now >= next.nextEnemyHitAt && next.playerHp > 0) next = enemyStrike(next, now)
+  if (now >= next.nextEnemyHitAt && next.playerHp > 0 && next.enemyHp > 0) next = enemyStrike(next, now)
   return next
 }
 
@@ -260,13 +269,20 @@ function strike(state: GameState, now: number, rng: Rng): GameState {
     floats: [...state.floats, { id: nextSerial, amount, crit, onto: "enemy" as const }].slice(-6),
   }
   if (struck.enemyHp > 0) return struck
+  if (state.enemyKind === "rat") {
+    return { ...struck, enemyHp: 0, enemyFatalAt: now, nextPlayerHitAt: now + 60_000 }
+  }
+  return finishEnemyKill(struck, now, rng)
+}
 
+function finishEnemyKill(state: GameState, now: number, rng: Rng): GameState {
   const drops = collectDrops(state, now, rng)
   const gold = state.gold + goldReward(state.floor, state.fightingBoss)
   const kills = state.kills + 1
   const extra: Partial<GameState> = {
     gold,
     kills,
+    lastHitAt: now,
     notice: drops.notice,
     inventory: drops.inventory,
     itemSerial: drops.itemSerial,
@@ -275,7 +291,7 @@ function strike(state: GameState, now: number, rng: Rng): GameState {
     dust: drops.dust,
   }
   if (!state.fightingBoss) {
-    return spawn(struck, state.floor, false, now, rng, extra)
+    return spawn(state, state.floor, false, now, rng, extra)
   }
 
   const frontier = state.floor >= state.clearedFloor
@@ -283,15 +299,15 @@ function strike(state: GameState, now: number, rng: Rng): GameState {
   const withClear = { ...extra, clearedFloor }
   if (!frontier) {
     if (state.nextBoss && state.floor + 1 <= clearedFloor) {
-      return spawn(struck, state.floor + 1, true, now, rng, withClear)
+      return spawn(state, state.floor + 1, true, now, rng, withClear)
     }
-    return spawn(struck, state.floor, false, now, rng, withClear)
+    return spawn(state, state.floor, false, now, rng, withClear)
   }
   const floor = state.floor + 1
   if (state.nextBoss) {
-    return spawn(struck, floor, true, now, rng, withClear)
+    return spawn(state, floor, true, now, rng, withClear)
   }
-  return spawn(struck, floor, false, now, rng, withClear)
+  return spawn(state, floor, false, now, rng, withClear)
 }
 
 function expireLootToasts(state: GameState, now: number): GameState {
@@ -414,6 +430,7 @@ function enemyStrike(state: GameState, now: number): GameState {
     ...state,
     playerHp,
     hurtSerial: nextSerial,
+    lastEnemyHitAt: now,
     nextEnemyHitAt: now + enemyInterval(state.floor, state.fightingBoss),
     floats: [...state.floats, { id: nextSerial + 10_000, amount, crit: false, onto: "player" as const }].slice(
       -6,

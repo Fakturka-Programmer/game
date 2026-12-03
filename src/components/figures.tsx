@@ -7,6 +7,7 @@ import {
   deathFrame,
   deathPhase,
 } from "../game/berserker.ts"
+import { ratSheetFrame, RAT_IDLE_OFFSET, RAT_SHEET_FRAMES } from "../game/rat.ts"
 import type { BeastKind } from "../game/types.ts"
 import {
   BERSERKER_IDLE_SHEET_URL,
@@ -14,6 +15,12 @@ import {
   BERSERKER_SHEET_FRAME_WIDTH,
   BERSERKER_SHEET_URL,
 } from "./berserkerFrames.ts"
+import {
+  RAT_SHEET_FRAME_COUNT,
+  RAT_SHEET_FRAME_HEIGHT,
+  RAT_SHEET_FRAME_WIDTH,
+  RAT_SHEET_URL,
+} from "./ratFrames.ts"
 
 export function Berserker({
   pose = "combat",
@@ -108,13 +115,37 @@ export function Beast({
   flinchKey,
   boss = false,
   compact = false,
+  lastEnemyHitAt = 0,
+  nextEnemyHitAt = 0,
+  enemyIntervalMs = 1250,
+  enemyFatalAt = 0,
+  playerFatalAt = 0,
 }: {
   kind: BeastKind
   flinchKey: number
   boss?: boolean
   compact?: boolean
+  lastEnemyHitAt?: number
+  nextEnemyHitAt?: number
+  enemyIntervalMs?: number
+  enemyFatalAt?: number
+  playerFatalAt?: number
 }) {
   const huge = boss || kind === "forestBoss" || kind === "desertBoss"
+  if (kind === "rat") {
+    return (
+      <RatSprite
+        flinchKey={flinchKey}
+        huge={huge}
+        compact={compact}
+        lastEnemyHitAt={lastEnemyHitAt}
+        nextEnemyHitAt={nextEnemyHitAt}
+        enemyIntervalMs={enemyIntervalMs}
+        enemyFatalAt={enemyFatalAt}
+        playerFatalAt={playerFatalAt}
+      />
+    )
+  }
   return (
     <div key={flinchKey} className={flinchKey > 0 ? "beast-flinch" : undefined}>
       <svg
@@ -131,7 +162,6 @@ export function Beast({
         aria-hidden="true"
       >
         <ellipse cx="130" cy="204" rx={boss ? 78 : 52} ry="9" fill="#000" opacity="0.4" />
-        {kind === "rat" && <Rat />}
         {kind === "wolf" && <Wolf />}
         {kind === "bear" && <Bear />}
         {kind === "forestBoss" && <ForestBoss />}
@@ -144,18 +174,79 @@ export function Beast({
   )
 }
 
-function Rat() {
+function RatSprite({
+  flinchKey,
+  huge,
+  compact,
+  lastEnemyHitAt,
+  nextEnemyHitAt,
+  enemyIntervalMs,
+  enemyFatalAt,
+  playerFatalAt,
+}: {
+  flinchKey: number
+  huge: boolean
+  compact: boolean
+  lastEnemyHitAt: number
+  nextEnemyHitAt: number
+  enemyIntervalMs: number
+  enemyFatalAt: number
+  playerFatalAt: number
+}) {
+  const [frame, setFrame] = useState(RAT_IDLE_OFFSET)
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    let raf = 0
+    const loop = () => {
+      const t = Date.now()
+      const next = ratSheetFrame({
+        now: t,
+        lastEnemyHitAt,
+        nextEnemyHitAt,
+        intervalMs: enemyIntervalMs,
+        enemyFatalAt,
+        playerFatalAt,
+      })
+      setFrame((current) => (current === next ? current : next))
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [lastEnemyHitAt, nextEnemyHitAt, enemyIntervalMs, enemyFatalAt, playerFatalAt])
+
+  const box = huge
+    ? compact
+      ? "h-32 w-44"
+      : "h-56 w-72 sm:h-80 sm:w-[28rem]"
+    : compact
+      ? "h-24 w-36 sm:h-28 sm:w-40"
+      : "h-40 w-56 sm:h-52 sm:w-72"
+  const flinch = flinchKey > 0 && enemyFatalAt <= 0 && playerFatalAt <= 0
+
   return (
-    <>
-      <ellipse cx="128" cy="150" rx="48" ry="22" fill="#6a5a4e" />
-      <circle cx="86" cy="142" r="18" fill="#7a6758" />
-      <path d="M72 132 L58 112" stroke="#5a4a40" strokeWidth="5" strokeLinecap="round" />
-      <path d="M78 128 L70 108" stroke="#5a4a40" strokeWidth="5" strokeLinecap="round" />
-      <circle cx="78" cy="140" r="2.4" fill="#e8c15a" />
-      <path d="M176 150 C210 130 220 170 188 168" fill="none" stroke="#5a4a40" strokeWidth="6" />
-      <path d="M110 168 v22" stroke="#3c322c" strokeWidth="6" strokeLinecap="round" />
-      <path d="M140 168 v20" stroke="#3c322c" strokeWidth="6" strokeLinecap="round" />
-    </>
+    <div key={flinchKey} className={flinch ? "beast-flinch" : undefined}>
+      <div
+        className={`relative overflow-hidden ${box}`}
+        style={{ aspectRatio: `${RAT_SHEET_FRAME_WIDTH} / ${RAT_SHEET_FRAME_HEIGHT}` }}
+        data-testid="rat"
+        data-frame={frame}
+      >
+        <img
+          src={RAT_SHEET_URL}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          decoding="sync"
+          fetchPriority="high"
+          className="absolute top-0 left-0 h-full max-w-none"
+          style={{
+            width: `${RAT_SHEET_FRAME_COUNT * 100}%`,
+            transform: `translate3d(-${(frame / RAT_SHEET_FRAMES) * 100}%, 0, 0)`,
+          }}
+        />
+      </div>
+    </div>
   )
 }
 

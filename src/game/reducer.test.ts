@@ -11,6 +11,7 @@ import { ru } from "./content.ts"
 import { bossDustRange, emptyLootFilter } from "./dust.ts"
 import { emptyEquipped, fullSet, meanItem } from "./items.ts"
 import { berserkerPostKillDelayMs, deathDownStart, reviveReadyAt, YOU_DIED_MS } from "./berserker.ts"
+import { ratDeathMs } from "./rat.ts"
 import { playerCombat } from "./stats.ts"
 import { freshState, reduce } from "./reducer.ts"
 import { biomeOf, describeEnemy, FOREST, poolOf, waveOf } from "./world.ts"
@@ -57,6 +58,42 @@ describe("farm", () => {
     const bought = reduce(state, { type: "buy", id: "attack" }, calm)
     expect(bought.levels.attack).toBe(1)
     expect(playerCombat(bought).attack).toBeGreaterThan(playerCombat(state).attack)
+  })
+
+  it("holds the rat corpse until the death clip ends", () => {
+    const start = {
+      ...freshState(),
+      enemyKind: "rat" as const,
+      enemyHp: 1,
+      nextPlayerHitAt: 50,
+      nextEnemyHitAt: 9_000,
+    }
+    const dying = reduce(start, { type: "tick", now: 50 }, calm)
+    expect(dying.enemyKind).toBe("rat")
+    expect(dying.enemyHp).toBe(0)
+    expect(dying.enemyFatalAt).toBe(50)
+    expect(dying.kills).toBe(0)
+    const mid = reduce(dying, { type: "tick", now: 50 + ratDeathMs() - 1 }, calm)
+    expect(mid.kills).toBe(0)
+    expect(mid.enemyKind).toBe("rat")
+    const spawned = reduce(dying, { type: "tick", now: 50 + ratDeathMs() }, calm)
+    expect(spawned.kills).toBe(1)
+    expect(spawned.enemyFatalAt).toBe(0)
+    expect(spawned.enemyKind).not.toBe("rat")
+  })
+
+  it("still swaps a wolf on the killing blow", () => {
+    const start = {
+      ...freshState(),
+      enemyKind: "wolf" as const,
+      enemyHp: 1,
+      nextPlayerHitAt: 50,
+      nextEnemyHitAt: 9_000,
+    }
+    const spawned = reduce(start, { type: "tick", now: 50 }, calm)
+    expect(spawned.kills).toBe(1)
+    expect(spawned.enemyFatalAt).toBe(0)
+    expect(spawned.enemyKind).not.toBe("wolf")
   })
 
   it("swaps the forest mob after a kill", () => {
