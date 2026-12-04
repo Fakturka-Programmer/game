@@ -17,8 +17,14 @@ import type {
   Rarity,
 } from "./types.ts"
 
-const KEY = "gnev-kurgana-v5"
-const LEGACY = ["gnev-kurgana-v4", "gnev-kurgana-v3", "gnev-kurgana-v2", "gnev-kurgana-v1"]
+const KEY = "gnev-kurgana-v6"
+const LEGACY = [
+  "gnev-kurgana-v5",
+  "gnev-kurgana-v4",
+  "gnev-kurgana-v3",
+  "gnev-kurgana-v2",
+  "gnev-kurgana-v1",
+]
 
 type Persisted = {
   gold: number
@@ -51,9 +57,10 @@ type Persisted = {
 export function readSave(): GameState {
   if (typeof localStorage === "undefined") return freshState()
   try {
-    const raw = localStorage.getItem(KEY) ?? LEGACY.map((key) => localStorage.getItem(key)).find(Boolean)
+    const current = localStorage.getItem(KEY)
+    const raw = current ?? LEGACY.map((key) => localStorage.getItem(key)).find(Boolean)
     if (!raw) return freshState()
-    const persisted = asPersisted(JSON.parse(raw))
+    const persisted = asPersisted(JSON.parse(raw), current == null)
     if (!persisted) return brokenSave()
     return stateFromPersisted(persisted)
   } catch {
@@ -168,7 +175,7 @@ function stateFromPersisted(data: Persisted): GameState {
   }
 }
 
-function asPersisted(value: unknown): Persisted | null {
+function asPersisted(value: unknown, convertFlatRegen = false): Persisted | null {
   if (!value || typeof value !== "object") return null
   const data = value as Record<string, unknown>
   const levels = asLevels(data.levels)
@@ -205,8 +212,8 @@ function asPersisted(value: unknown): Persisted | null {
     nextPlayerHitAt: asFinite(data.nextPlayerHitAt) ?? 0,
     nextEnemyHitAt: asFinite(data.nextEnemyHitAt) ?? 0,
     kills: asFinite(data.kills) ?? 0,
-    equipped: asEquipped(data.equipped),
-    inventory: asItemList(data.inventory),
+    equipped: asEquipped(data.equipped, convertFlatRegen),
+    inventory: asItemList(data.inventory, convertFlatRegen),
     itemSerial: Math.max(1, asFinite(data.itemSerial) ?? 1),
     unseenLoot: Math.max(0, asFinite(data.unseenLoot) ?? 0),
     dust: Math.max(0, asFinite(data.dust) ?? 0),
@@ -252,23 +259,23 @@ function asLevels(value: unknown): Levels | null {
   }
 }
 
-function asEquipped(value: unknown): Equipped {
+function asEquipped(value: unknown, convertFlatRegen = false): Equipped {
   const empty = emptyEquipped()
   if (!value || typeof value !== "object") return empty
   const data = value as Record<string, unknown>
   const next = emptyEquipped()
   for (const slot of Object.keys(empty) as EquipSlot[]) {
-    next[slot] = asItem(data[slot])
+    next[slot] = asItem(data[slot], convertFlatRegen)
   }
   return next
 }
 
-function asItemList(value: unknown): Item[] {
+function asItemList(value: unknown, convertFlatRegen = false): Item[] {
   if (!Array.isArray(value)) return []
-  return value.map(asItem).filter((item): item is Item => item !== null)
+  return value.map((item) => asItem(item, convertFlatRegen)).filter((item): item is Item => item !== null)
 }
 
-function asItem(value: unknown): Item | null {
+function asItem(value: unknown, convertFlatRegen = false): Item | null {
   if (!value || typeof value !== "object") return null
   const data = value as Record<string, unknown>
   const id = asFinite(data.id)
@@ -308,8 +315,14 @@ function asItem(value: unknown): Item | null {
     attackSpeed: Math.max(0, attackSpeed),
     critChance: Math.max(0, critChance),
     critDamage: Math.max(0, critDamage),
-    healthRegen: Math.max(0, asFinite(data.healthRegen) ?? 0),
+    healthRegen: migrateItemRegen(asFinite(data.healthRegen) ?? 0, convertFlatRegen),
   }
+}
+
+function migrateItemRegen(value: number, convertFlat: boolean): number {
+  const raw = Math.max(0, value)
+  if (!convertFlat) return raw
+  return raw / 130
 }
 
 function asGearSlot(value: unknown): GearSlot | null {

@@ -21,6 +21,10 @@ export function formatDecimal(value: number): string {
   return (Math.round(value * 100) / 100).toString().replace(".", ",")
 }
 
+export function formatRegenRate(rate: number): string {
+  return `${formatDecimal(rate * 100)}% HP/с`
+}
+
 export function ru(count: number, one: string, few: string, many: string): string {
   const abs = Math.abs(Math.floor(count))
   const n10 = abs % 10
@@ -37,6 +41,12 @@ export function stageTag(floor: number): string {
 function withGear(base: string, bonus: number, suffix = ""): string {
   if (bonus <= 0) return `${base}${suffix}`
   return `${base}${suffix} +${bonus}${suffix}`
+}
+
+function regenLabel(skillRate: number, gearRate: number): string {
+  const skill = formatRegenRate(skillRate)
+  if (gearRate <= 0) return skill
+  return `${skill} +${formatRegenRate(gearRate)}`
 }
 
 export type UpgradeView = {
@@ -73,17 +83,9 @@ export const UPGRADES: UpgradeView[] = [
     id: "healthRegen",
     name: "Восстановление здоровья",
     current: (state) =>
-      withGear(
-        `${formatDecimal(healthRegen(state.levels.healthRegen))}`,
-        gearTotals(state.equipped).healthRegen ?? 0,
-        " HP/с",
-      ),
+      regenLabel(healthRegen(state.levels.healthRegen), gearTotals(state.equipped).healthRegen ?? 0),
     next: (state) =>
-      withGear(
-        `${formatDecimal(healthRegen(state.levels.healthRegen + 1))}`,
-        gearTotals(state.equipped).healthRegen ?? 0,
-        " HP/с",
-      ),
+      regenLabel(healthRegen(state.levels.healthRegen + 1), gearTotals(state.equipped).healthRegen ?? 0),
   },
 ]
 
@@ -115,7 +117,7 @@ export function itemStatLines(item: ItemStats): StatLine[] {
     lines.push({
       key: "healthRegen",
       label: "Реген",
-      text: `+${formatDecimal(item.healthRegen)} HP/с`,
+      text: `+${formatRegenRate(item.healthRegen)}`,
     })
   return lines
 }
@@ -141,8 +143,8 @@ const COMPARE_STATS: { key: keyof ItemStats; label: string; display: (value: num
     {
       key: "healthRegen",
       label: "Реген",
-      display: (value) => Math.round(value * 100) / 100,
-      suffix: " HP/с",
+      display: (value) => Math.round(value * 10_000) / 100,
+      suffix: "% HP/с",
     },
   ]
 

@@ -50,7 +50,15 @@ export function Hud({
             HP {Math.max(0, Math.ceil(state.playerHp))} / {maxHp}
           </p>
           <p className="mt-2 text-[11px] tracking-wide text-muted-foreground uppercase">
-            Ур. <span className="font-display text-bone tabular-nums" data-testid="hero-level">{state.heroLevel}</span>
+            Ур.{" "}
+            <span className="font-display text-bone tabular-nums" data-testid="hero-level">
+              {state.heroLevel}
+            </span>
+            <span className="mx-1.5 text-white/20">·</span>
+            <span className="font-display text-ember tabular-nums" data-testid="hud-skill-points">
+              {state.skillPoints}
+            </span>{" "}
+            оч.
           </p>
           <div className="mt-1 h-1.5 w-40 max-w-full overflow-hidden rounded-full bg-black/50" data-testid="xp-bar">
             <div className="h-full bg-ember" style={{ width: `${xpPct}%` }} />

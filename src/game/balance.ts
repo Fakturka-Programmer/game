@@ -36,6 +36,7 @@ export const UPGRADE_CAPS: Record<UpgradeId, number> = {
 
 export const BOSS_TIMER_MS = 30_000
 export const BOSS_FAIL_NOTICE_MS = 3_000
+export const LEVEL_NOTICE_MS = 4_500
 
 export const TIER_GROWTH = 1.32
 export const ARMOR_K = 16
@@ -81,9 +82,9 @@ export function playerMaxHp(level: number): number {
   return 130 + level * 12
 }
 
-/** HP per second from the berserker regen skill. */
+/** Fraction of max HP per second from the berserker regen skill. */
 export function healthRegen(level: number): number {
-  return Math.max(0, level) * 0.6
+  return Math.max(0, level) * 0.004
 }
 
 export function critChance(level: number): number {
