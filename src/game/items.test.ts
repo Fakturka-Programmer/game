@@ -6,6 +6,8 @@ import {
   compareToEquipped,
   compareVerdict,
   emptyEquipped,
+  meanItem,
+  RING_BASE,
   ZERO_STATS,
 } from "./items.ts"
 import type { Item } from "./types.ts"
@@ -188,3 +190,31 @@ describe("best loadout", () => {
 function RING_IDS(equipped: ReturnType<typeof emptyEquipped>) {
   return [equipped.ring1?.id, equipped.ring2?.id, equipped.ring3?.id, equipped.ring4?.id]
 }
+
+describe("ring kinds", () => {
+  it("rolls fortune rings for gold, drops and dust, not combat", () => {
+    const ring = meanItem(1, "ring", 1, "grey", "fortune")
+    expect(ring.ringKind).toBe("fortune")
+    expect(ring.goldFind).toBeCloseTo(RING_BASE.fortune.goldFind ?? 0, 2)
+    expect(ring.dropFind).toBeCloseTo(RING_BASE.fortune.dropFind ?? 0, 2)
+    expect(ring.dustFind).toBeCloseTo(RING_BASE.fortune.dustFind ?? 0, 2)
+    expect(ring.attack).toBe(0)
+    expect(ring.hp).toBe(0)
+  })
+
+  it("rolls fury rings for attack and swing speed", () => {
+    const ring = meanItem(1, "ring", 1, "grey", "fury")
+    expect(ring.ringKind).toBe("fury")
+    expect(ring.attack).toBeGreaterThan(0)
+    expect(ring.attackSpeed).toBeGreaterThan(0)
+    expect(ring.hp).toBe(0)
+  })
+
+  it("rolls ward rings for health and regen", () => {
+    const ring = meanItem(1, "ring", 1, "grey", "ward")
+    expect(ring.ringKind).toBe("ward")
+    expect(ring.hp).toBeGreaterThanOrEqual(1)
+    expect(ring.healthRegen).toBeGreaterThan(0)
+    expect(ring.attack).toBe(0)
+  })
+})

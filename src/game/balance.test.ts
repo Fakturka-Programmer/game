@@ -103,6 +103,7 @@ describe("per-kill loot", () => {
   it("rolls a static farm chance that ignores floor and fight length", () => {
     expect(farmDropChance()).toBe(FARM_DROP_CHANCE)
     expect(dropChance()).toBe(FARM_DROP_CHANCE)
+    expect(dropChance(0.04)).toBeCloseTo(FARM_DROP_CHANCE * 1.04, 8)
     expect(FARM_DROP_CHANCE).toBeGreaterThanOrEqual(0.1)
     expect(FARM_DROP_CHANCE).toBeLessThanOrEqual(0.14)
   })

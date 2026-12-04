@@ -1,9 +1,10 @@
 import { useState } from "react"
 import { createPortal } from "react-dom"
 import { CircleHelp } from "lucide-react"
-import { FARM_DROP_CHANCE, expectedKillsPerFarmDrop } from "../game/balance.ts"
+import { dropChance, expectedKillsPerFarmDrop } from "../game/balance.ts"
 import { formatGold, formatDecimal, stageTag } from "../game/content.ts"
 import { bossDustRange } from "../game/dust.ts"
+import { gearTotals } from "../game/items.ts"
 import {
   dropLuck,
   formatDropChance,
@@ -21,6 +22,8 @@ export function DropOdds({ state }: { state: GameState }) {
   const luck = dropLuck(state.levels)
   const farm = rarityChances(state.floor, false, luck)
   const dust = bossDustRange(state.floor, luck)
+  const dropFind = gearTotals(state.equipped).dropFind ?? 0
+  const farmRate = dropChance(dropFind)
 
   return (
     <span className="relative inline-flex">
@@ -60,7 +63,7 @@ export function DropOdds({ state }: { state: GameState }) {
               <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-xs">
                 <span className="text-muted-foreground">С моба</span>
                 <span className="tabular-nums text-bone" data-testid="odds-farm-rate">
-                  {formatDropChance(FARM_DROP_CHANCE)} · ≈1 с {Math.round(expectedKillsPerFarmDrop())} убийств
+                  {formatDropChance(farmRate)} · ≈1 с {Math.round(expectedKillsPerFarmDrop(dropFind))} убийств
                 </span>
                 <span className="text-muted-foreground">С босса</span>
                 <span className="tabular-nums text-gold" data-testid="odds-boss-rate">

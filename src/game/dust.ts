@@ -38,8 +38,8 @@ export const CRAFT_MULT = 6
 export const BOSS_DUST_FRACTION = 0.85
 export const BOSS_DUST_SPREAD = 0.35
 
-export function farmKillDust(floor: number): number {
-  return Math.max(1, Math.floor(floor))
+export function farmKillDust(floor: number, dustFind = 0): number {
+  return Math.max(1, Math.round(Math.floor(floor) * (1 + Math.max(0, dustFind))))
 }
 
 export function emptyLootFilter(): LootFilter {

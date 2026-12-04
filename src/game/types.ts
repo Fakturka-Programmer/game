@@ -57,6 +57,9 @@ export type EquipSlot =
 
 export type Rarity = "grey" | "green" | "blue" | "purple" | "yellow" | "red"
 
+/** fortune = gold/drops/dust, fury = attack/speed, ward = hp/regen/armor */
+export type RingKind = "fortune" | "fury" | "ward"
+
 export type ItemStats = {
   attack: number
   hp: number
@@ -65,6 +68,9 @@ export type ItemStats = {
   critChance: number
   critDamage: number
   healthRegen?: number
+  goldFind?: number
+  dropFind?: number
+  dustFind?: number
 }
 
 export type Item = ItemStats & {
@@ -73,6 +79,7 @@ export type Item = ItemStats & {
   tier: number
   rarity: Rarity
   name: string
+  ringKind?: RingKind
 }
 
 export type Equipped = Record<EquipSlot, Item | null>

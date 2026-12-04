@@ -6,6 +6,7 @@ import type {
   Item,
   ItemStats,
   Rarity,
+  RingKind,
 } from "./types.ts"
 import { biomeOf } from "./world.ts"
 
@@ -84,6 +85,48 @@ export const SLOT_BASE: Record<GearSlot, ItemStats> = {
   amulet: { attack: 0, hp: 2, armor: 0, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0.0008 },
 }
 
+export const RING_KINDS: RingKind[] = ["fortune", "fury", "ward"]
+
+export const RING_KIND_LABELS: Record<RingKind, string> = {
+  fortune: "Добыча",
+  fury: "Сеча",
+  ward: "Жила",
+}
+
+/** T1 grey. Four rings is a full jewelry set — each kind is a choice, not a skip. */
+export const RING_BASE: Record<RingKind, ItemStats> = {
+  fortune: {
+    attack: 0,
+    hp: 0,
+    armor: 0,
+    attackSpeed: 0,
+    critChance: 0,
+    critDamage: 0,
+    healthRegen: 0,
+    goldFind: 0.08,
+    dropFind: 0.04,
+    dustFind: 0.08,
+  },
+  fury: {
+    attack: 1,
+    hp: 0,
+    armor: 0,
+    attackSpeed: 0.03,
+    critChance: 0,
+    critDamage: 0,
+    healthRegen: 0,
+  },
+  ward: {
+    attack: 0,
+    hp: 1,
+    armor: 0,
+    attackSpeed: 0,
+    critChance: 0,
+    critDamage: 0,
+    healthRegen: 0.0008,
+  },
+}
+
 const NAMES: Record<GearSlot, { forest: string[]; desert: string[] }> = {
   sword: {
     forest: ["Костяное копьё", "Рогатина вожака", "Ржавый наконечник", "Пика охотника"],
@@ -127,6 +170,21 @@ const NAMES: Record<GearSlot, { forest: string[]; desert: string[] }> = {
   },
 }
 
+const RING_NAMES: Record<RingKind, { forest: string[]; desert: string[] }> = {
+  fortune: {
+    forest: ["Кольцо добычи", "Перстень каравана", "Обойма трофея", "Кольцо удачи"],
+    desert: ["Кольцо бархана", "Перстень миража", "Обойма каравана", "Кольцо песка"],
+  },
+  fury: {
+    forest: ["Кольцо сечи", "Перстень клыка", "Обойма удара", "Кольцо ярости"],
+    desert: ["Кольцо жала", "Перстень скорпиона", "Обойма ящера", "Кольцо бури"],
+  },
+  ward: {
+    forest: ["Кольцо жилы", "Перстень мха", "Обойма кости", "Кольцо корня"],
+    desert: ["Кольцо панциря", "Перстень дюны", "Обойма шкуры", "Кольцо тени"],
+  },
+}
+
 export const ZERO_STATS: ItemStats = {
   attack: 0,
   hp: 0,
@@ -135,6 +193,9 @@ export const ZERO_STATS: ItemStats = {
   critChance: 0,
   critDamage: 0,
   healthRegen: 0,
+  goldFind: 0,
+  dropFind: 0,
+  dustFind: 0,
 }
 
 export function emptyEquipped(): Equipped {
@@ -171,6 +232,9 @@ export function addStats(a: ItemStats, b: ItemStats): ItemStats {
     critChance: a.critChance + b.critChance,
     critDamage: a.critDamage + b.critDamage,
     healthRegen: (a.healthRegen ?? 0) + (b.healthRegen ?? 0),
+    goldFind: (a.goldFind ?? 0) + (b.goldFind ?? 0),
+    dropFind: (a.dropFind ?? 0) + (b.dropFind ?? 0),
+    dustFind: (a.dustFind ?? 0) + (b.dustFind ?? 0),
   }
 }
 
@@ -183,6 +247,9 @@ export function subtractStats(a: ItemStats, b: ItemStats): ItemStats {
     critChance: a.critChance - b.critChance,
     critDamage: a.critDamage - b.critDamage,
     healthRegen: (a.healthRegen ?? 0) - (b.healthRegen ?? 0),
+    goldFind: (a.goldFind ?? 0) - (b.goldFind ?? 0),
+    dropFind: (a.dropFind ?? 0) - (b.dropFind ?? 0),
+    dustFind: (a.dustFind ?? 0) - (b.dustFind ?? 0),
   }
 }
 
@@ -224,7 +291,10 @@ export function itemScore(item: ItemStats): number {
     item.hp * 0.45 +
     item.armor * 3.2 +
     item.attackSpeed * 80 +
-    (item.healthRegen ?? 0) * 1800
+    (item.healthRegen ?? 0) * 1800 +
+    (item.goldFind ?? 0) * 30 +
+    (item.dropFind ?? 0) * 50 +
+    (item.dustFind ?? 0) * 30
   )
 }
 
@@ -247,18 +317,25 @@ function rollStat(base: number, factor: number, rng: Rng, fractional: boolean, d
   return Math.max(1, Math.round(value))
 }
 
+export function pickRingKind(rng: Rng): RingKind {
+  const index = Math.min(RING_KINDS.length - 1, Math.floor(rng() * RING_KINDS.length))
+  return RING_KINDS[index]
+}
+
 export function createItem(
   id: number,
   slot: GearSlot,
   tier: number,
   rarity: Rarity,
   rng: Rng,
+  ringKind?: RingKind,
 ): Item {
   const safeTier = Math.max(1, Math.floor(tier))
   const factor = TIER_GROWTH ** (safeTier - 1) * RARITY_MULT[rarity]
-  const base = SLOT_BASE[slot]
+  const kind = slot === "ring" ? (ringKind ?? pickRingKind(rng)) : undefined
+  const base = kind ? RING_BASE[kind] : SLOT_BASE[slot]
   const biome = biomeOf(safeTier)
-  const pool = NAMES[slot][biome]
+  const pool = kind ? RING_NAMES[kind][biome] : NAMES[slot][biome]
   const name = pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))]
   return {
     id,
@@ -266,6 +343,7 @@ export function createItem(
     tier: safeTier,
     rarity,
     name,
+    ringKind: kind,
     attack: rollStat(base.attack, factor, rng, false),
     hp: rollStat(base.hp, factor, rng, false),
     armor: rollStat(base.armor, factor, rng, false),
@@ -273,12 +351,21 @@ export function createItem(
     critChance: rollStat(base.critChance, factor, rng, true),
     critDamage: rollStat(base.critDamage, factor, rng, true),
     healthRegen: rollStat(base.healthRegen ?? 0, factor, rng, true, 4),
+    goldFind: rollStat(base.goldFind ?? 0, factor, rng, true, 3),
+    dropFind: rollStat(base.dropFind ?? 0, factor, rng, true, 3),
+    dustFind: rollStat(base.dustFind ?? 0, factor, rng, true, 3),
   }
 }
 
 /** Deterministic midpoint item — used by balance tests and UI previews. */
-export function meanItem(id: number, slot: GearSlot, tier: number, rarity: Rarity = "grey"): Item {
-  return createItem(id, slot, tier, rarity, () => 0.5)
+export function meanItem(
+  id: number,
+  slot: GearSlot,
+  tier: number,
+  rarity: Rarity = "grey",
+  ringKind: RingKind = "ward",
+): Item {
+  return createItem(id, slot, tier, rarity, () => 0.5, slot === "ring" ? ringKind : undefined)
 }
 
 export function coreSet(tier: number, rarity: Rarity = "grey"): Equipped {
