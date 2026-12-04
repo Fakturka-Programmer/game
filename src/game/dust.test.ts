@@ -57,6 +57,17 @@ describe("loot filter", () => {
     expect(shouldAutoSalvage(betterGrey, equipped, filter)).toBe(false)
     expect(shouldAutoSalvage(green, equipped, filter)).toBe(false)
     expect(shouldAutoSalvage({ ...junkGrey, locked: true }, equipped, filter)).toBe(false)
+    const wards = [1, 2, 3, 4].map((id) => meanItem(id + 10, "ring", 1, "grey", "ward"))
+    const fury = meanItem(20, "ring", 3, "grey", "fury")
+    const fullWards = {
+      ...emptyEquipped(),
+      ring1: wards[0],
+      ring2: wards[1],
+      ring3: wards[2],
+      ring4: wards[3],
+    }
+    expect(shouldAutoSalvage(fury, fullWards, filter)).toBe(true)
+    expect(shouldAutoSalvage(fury, emptyEquipped(), filter)).toBe(false)
   })
 
   it("keeps a grey fill for an empty slot even when greys are marked", () => {

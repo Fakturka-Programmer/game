@@ -1,4 +1,4 @@
-import { itemCompareView, itemStatLines, itemSubtitle, wornSlotLabel } from "../game/content.ts"
+import { itemCompareView, itemStatLines, itemSubtitle } from "../game/content.ts"
 import type { Equipped, Item } from "../game/types.ts"
 
 export function ItemCompare({
@@ -42,13 +42,15 @@ export function ItemCompare({
   }
 
   const view = itemCompareView(item, equipped)
-  const vs = wornSlotLabel(view.slot, view.worn)
+  const vs = view.vsLabel
 
   return (
     <div className={compact ? "space-y-1.5" : "space-y-2"}>
       <p className={`text-[11px] ${verdictInk(view.verdict)}`}>{vs}</p>
       {view.lines.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Те же параметры, что на вас.</p>
+        <p className="text-sm text-muted-foreground">
+          {view.unmatched ? "Сравнить не с чем — такого вида нет на вас." : "Те же параметры, что на вас."}
+        </p>
       ) : (
         <ul className="grid gap-1">
           {view.lines.map((line) => (

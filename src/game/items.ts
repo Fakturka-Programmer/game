@@ -289,7 +289,38 @@ export type ItemCompare = {
   score: number
 }
 
+export function jewelryKindOf(item: Item): RingKind {
+  return item.ringKind ?? "ward"
+}
+
+export function analogSlot(item: Item, equipped: Equipped): EquipSlot | null {
+  if (item.slot !== "ring" && item.slot !== "amulet") return null
+  const slots = item.slot === "ring" ? RING_EQUIP : AMULET_EQUIP
+  const kind = jewelryKindOf(item)
+  const same = slots.filter((slot) => equipped[slot] && jewelryKindOf(equipped[slot]!) === kind)
+  if (same.length === 0) return null
+  return weakerOf(equipped, same)
+}
+
 export function compareToEquipped(item: Item, equipped: Equipped): ItemCompare {
+  if (item.slot === "ring" || item.slot === "amulet") {
+    const slot = analogSlot(item, equipped)
+    if (!slot) {
+      return {
+        slot: targetSlot(item, equipped),
+        worn: null,
+        delta: ZERO_STATS,
+        score: 0,
+      }
+    }
+    const worn = equipped[slot]!
+    return {
+      slot,
+      worn,
+      delta: subtractStats(item, worn),
+      score: itemScore(item) - itemScore(worn),
+    }
+  }
   const slot = targetSlot(item, equipped)
   const worn = equipped[slot]
   const baseline = worn ?? ZERO_STATS
@@ -479,26 +510,26 @@ function fillJewelrySlots(
     ...inventory.filter((item) => item.slot === gear),
   ].filter((item): item is Item => item !== null)
   const unique = pool.filter((item, index, list) => list.findIndex((entry) => entry.id === item.id) === index)
+  const want: Record<RingKind, number> = { fortune: 0, fury: 0, ward: 0 }
+  for (const slot of slots) {
+    const worn = equipped[slot]
+    if (worn) want[jewelryKindOf(worn)] += 1
+  }
   const chosen: Item[] = []
   for (const kind of RING_KINDS) {
-    const best = unique
-      .filter((item) => (item.ringKind ?? "ward") === kind)
-      .reduce<Item | null>((current, item) => betterItem(current, item, wornIds), null)
-    if (best && !chosen.some((item) => item.id === best.id)) chosen.push(best)
+    const take = want[kind]
+    if (take <= 0) continue
+    const ranked = unique
+      .filter((item) => jewelryKindOf(item) === kind && !chosen.some((entry) => entry.id === item.id))
+      .sort((a, b) => {
+        const winner = betterItem(a, b, wornIds)
+        if (winner === a) return -1
+        if (winner === b) return 1
+        return 0
+      })
+    chosen.push(...ranked.slice(0, take))
   }
-  const rest = unique
-    .filter((item) => !chosen.some((entry) => entry.id === item.id))
-    .sort((a, b) => {
-      const winner = betterItem(a, b, wornIds)
-      if (winner === a) return -1
-      if (winner === b) return 1
-      return 0
-    })
-  for (const item of rest) {
-    if (chosen.length >= slots.length) break
-    chosen.push(item)
-  }
-  assignShared(next, equipped, slots, chosen.slice(0, slots.length), used)
+  assignShared(next, equipped, slots, chosen, used)
 }
 
 function assignShared(

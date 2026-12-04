@@ -1,5 +1,11 @@
 import { BOSS_HP_RATIO, FARM_DROP_CHANCE } from "./balance.ts"
-import { compareToEquipped, compareVerdict } from "./items.ts"
+import {
+  AMULET_EQUIP,
+  analogSlot,
+  compareToEquipped,
+  compareVerdict,
+  RING_EQUIP,
+} from "./items.ts"
 import { RARITIES, rarityChances, rarityUnlocked } from "./rarity.ts"
 import type { Equipped, Item, LootFilter, Rarity } from "./types.ts"
 
@@ -71,6 +77,13 @@ export function bagSalvageDust(items: Pick<Item, "rarity" | "tier" | "locked">[]
 
 export function shouldAutoSalvage(item: Item, equipped: Equipped, filter: LootFilter): boolean {
   if (item.locked) return false
+  if (
+    (item.slot === "ring" || item.slot === "amulet") &&
+    !analogSlot(item, equipped)
+  ) {
+    const slots = item.slot === "ring" ? RING_EQUIP : AMULET_EQUIP
+    if (slots.some((slot) => !equipped[slot])) return false
+  }
   const verdict = compareVerdict(compareToEquipped(item, equipped).score)
   if (verdict === "up") return false
   if (filter.salvageRarities[item.rarity]) return true
