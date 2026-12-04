@@ -53,6 +53,7 @@ export function useGame() {
     toggleFilterRarity: (rarity: Rarity) => dispatch({ type: "toggle-filter-rarity", rarity }),
     toggleFilterWorse: () => dispatch({ type: "toggle-filter-worse" }),
     craft: (rarity: Rarity, tier: number) => dispatch({ type: "craft", rarity, tier, now: Date.now() }),
+    enchantSlot: (slot: EquipSlot) => dispatch({ type: "enchant-slot", slot }),
     seenLoot: () => dispatch({ type: "seen-loot" }),
     dismiss: () => dispatch({ type: "dismiss" }),
     reset: () => {

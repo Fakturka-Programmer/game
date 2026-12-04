@@ -3,10 +3,13 @@ import {
   BASE_SWING_MS,
   BOSS_HP_RATIO,
   FARM_DROP_CHANCE,
+  SLOT_ENCHANT_CAP,
   dropChance,
   enemyMaxHp,
   expectedKillsPerFarmDrop,
   farmDropChance,
+  goldReward,
+  slotEnchantCost,
 } from "./balance.ts"
 import { applyXp, xpFromKill } from "./progress.ts"
 import { emptyEquipped, fullSet, meanItem } from "./items.ts"
@@ -116,6 +119,17 @@ describe("per-kill loot", () => {
 
   it("keeps boss HP at the ratio the dust model uses", () => {
     expect(enemyMaxHp(1, true) / enemyMaxHp(1, false)).toBeCloseTo(BOSS_HP_RATIO, 1)
+  })
+})
+
+describe("slot enchant gold sink", () => {
+  it("prices the first rank near a thousand gold, about twenty minutes of 1-1 farm", () => {
+    expect(slotEnchantCost(0)).toBe(1000)
+    expect(slotEnchantCost(1)).toBe(1500)
+    expect(slotEnchantCost(SLOT_ENCHANT_CAP)).toBeNull()
+    const kills = 1000 / goldReward(1, false)
+    expect(kills).toBeGreaterThan(100)
+    expect(kills).toBeLessThan(180)
   })
 })
 

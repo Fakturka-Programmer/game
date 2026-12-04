@@ -30,8 +30,10 @@ export type PlayerCombat = {
   gear: ItemStats
 }
 
-export function playerCombat(state: Pick<GameState, "levels" | "equipped">): PlayerCombat {
-  const gear = gearTotals(state.equipped)
+export function playerCombat(
+  state: Pick<GameState, "levels" | "equipped"> & Partial<Pick<GameState, "slotEnchants">>,
+): PlayerCombat {
+  const gear = gearTotals(state.equipped, state.slotEnchants)
   const attack = attackDamage(state.levels.attack) + gear.attack
   const maxHp = playerMaxHp(state.levels.health) + gear.hp
   const haste = Math.min(HASTE_CAP, gear.attackSpeed)

@@ -16,7 +16,8 @@ import {
   X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { formatDecimal, itemSubtitle, stageTag } from "../game/content.ts"
+import { formatDecimal, formatGold, itemSubtitle, stageTag } from "../game/content.ts"
+import { SLOT_ENCHANT_CAP, slotEnchantCost } from "../game/balance.ts"
 import {
   BAG_GROUPS,
   bagGroupOf,
@@ -84,6 +85,7 @@ export function GearPanel({
   onToggleFilterRarity,
   onToggleFilterWorse,
   onCraft,
+  onEnchantSlot,
 }: {
   state: GameState
   onClose: () => void
@@ -96,6 +98,7 @@ export function GearPanel({
   onToggleFilterRarity: (rarity: Rarity) => void
   onToggleFilterWorse: () => void
   onCraft: (rarity: Rarity, tier: number) => void
+  onEnchantSlot: (slot: EquipSlot) => void
 }) {
   const [picked, setPicked] = useState<{ item: Item; from: "bag" | EquipSlot } | null>(null)
   const [placing, setPlacing] = useState(false)
@@ -205,6 +208,7 @@ export function GearPanel({
                 <SlotButton
                   slot={entry.slot}
                   item={state.equipped[entry.slot]}
+                  enchant={state.slotEnchants[entry.slot] ?? 0}
                   highlighted={slotTargeted(entry.slot)}
                   placing={Boolean(placingItem && canWearIn(placingItem, entry.slot))}
                   upgrade={
@@ -231,6 +235,7 @@ export function GearPanel({
                   key={slot}
                   slot={slot}
                   item={state.equipped[slot]}
+                  enchant={state.slotEnchants[slot] ?? 0}
                   highlighted={slotTargeted(slot)}
                   placing={Boolean(placingItem && canWearIn(placingItem, slot))}
                   upgrade={
@@ -265,7 +270,14 @@ export function GearPanel({
               item={livePicked}
               equipped={state.equipped}
               worn={picked.from !== "bag"}
+              enchant={picked.from === "bag" ? 0 : (state.slotEnchants[picked.from] ?? 0)}
+              gold={state.gold}
               raised={Boolean(placingItem)}
+              onEnchant={
+                !placingItem && picked.from !== "bag"
+                  ? () => onEnchantSlot(picked.from as EquipSlot)
+                  : undefined
+              }
               actionLabel={
                 placingItem ? "Отмена" : picked.from === "bag" ? "Надеть" : "Снять"
               }
@@ -421,6 +433,7 @@ function jewelSlot(slot: EquipSlot): boolean {
 function SlotButton({
   slot,
   item,
+  enchant = 0,
   highlighted,
   selected,
   placing,
@@ -429,6 +442,7 @@ function SlotButton({
 }: {
   slot: EquipSlot
   item: Item | null
+  enchant?: number
   highlighted: boolean
   selected: boolean
   placing?: boolean
@@ -444,6 +458,11 @@ function SlotButton({
       className={`slot-cell relative ${jewelSlot(slot) ? "slot-jewel" : ""} ${item ? raritySlotClass(item.rarity) : "slot-empty"} ${highlighted ? "slot-target" : ""} ${placing ? "slot-place" : ""} ${selected ? "ring-2 ring-gold" : ""}`}
     >
       {item ? <ItemGlyph item={item} /> : <EmptyGlyph />}
+      {enchant > 0 && (
+        <span className="slot-enchant" data-testid={`slot-enchant-${slot}`}>
+          +{enchant}
+        </span>
+      )}
       {!placing && highlighted && upgrade > 0.4 && (
         <span className="absolute -right-1 -top-1 rounded bg-[oklch(0.72_0.17_145)] px-1 text-[9px] font-bold text-black">
           ↑
@@ -492,9 +511,12 @@ function ItemCard({
   item,
   equipped,
   worn,
+  enchant = 0,
+  gold = 0,
   raised,
   actionLabel,
   onAction,
+  onEnchant,
   onLock,
   onSalvage,
   onClear,
@@ -502,13 +524,18 @@ function ItemCard({
   item: Item
   equipped: Equipped
   worn?: boolean
+  enchant?: number
+  gold?: number
   raised?: boolean
   actionLabel: string
   onAction: () => void
+  onEnchant?: () => void
   onLock?: () => void
   onSalvage?: () => void
   onClear: () => void
 }) {
+  const nextCost = worn ? slotEnchantCost(enchant) : null
+  const canEnchant = Boolean(onEnchant && nextCost !== null && gold >= nextCost)
   return (
     <div
       className={`rounded-xl p-3 ring-1 ${raritySlotClass(item.rarity)} ${raised ? "relative z-30" : ""}`}
@@ -516,7 +543,14 @@ function ItemCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className={`font-display text-sm ${rarityInkClass(item.rarity)}`}>{item.name}</p>
+          <p className={`font-display text-sm ${rarityInkClass(item.rarity)}`}>
+            {item.name}
+            {worn && enchant > 0 && (
+              <span className="ml-1 text-gold" data-testid="item-enchant-label">
+                +{enchant}
+              </span>
+            )}
+          </p>
           <p className="text-xs text-muted-foreground">{itemSubtitle(item)}</p>
         </div>
         <div className="flex shrink-0">
@@ -539,7 +573,7 @@ function ItemCard({
         </div>
       </div>
       <div className="mt-2">
-        <ItemCompare item={item} equipped={equipped} worn={worn} />
+        <ItemCompare item={item} equipped={equipped} worn={worn} enchantLevel={enchant} />
       </div>
       <div className="mt-3 flex gap-2">
         <Button
@@ -556,6 +590,20 @@ function ItemCard({
           </Button>
         )}
       </div>
+      {onEnchant && (
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-2 h-10 w-full font-display"
+          data-testid="enchant-slot"
+          disabled={!canEnchant}
+          onClick={onEnchant}
+        >
+          {nextCost === null
+            ? `Слот +${SLOT_ENCHANT_CAP}`
+            : `Улучшить слот · ${formatGold(nextCost)} золота`}
+        </Button>
+      )}
     </div>
   )
 }

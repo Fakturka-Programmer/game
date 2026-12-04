@@ -85,6 +85,9 @@ export type Item = ItemStats & {
 
 export type Equipped = Record<EquipSlot, Item | null>
 
+/** Per-equip-slot ranks. Each rank adds 5% of the worn item's stats. */
+export type SlotEnchants = Record<EquipSlot, number>
+
 export type LootFilter = {
   salvageRarities: Record<Rarity, boolean>
   salvageWorse: boolean
@@ -125,6 +128,7 @@ export type GameState = {
   floats: FloatText[]
   notice: string | null
   equipped: Equipped
+  slotEnchants: SlotEnchants
   inventory: Item[]
   itemSerial: number
   lootToasts: LootToast[]

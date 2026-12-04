@@ -743,4 +743,39 @@ describe("loot filter and dust", () => {
   })
 })
 
+describe("slot enchants", () => {
+  it("spends 1000 gold for +1 on a worn slot and keeps the rank after unequip", () => {
+    const boots = meanItem(1, "boots", 1)
+    let state = {
+      ...freshState(),
+      gold: 2500,
+      equipped: { ...emptyEquipped(), boots },
+    }
+    const plus = reduce(state, { type: "enchant-slot", slot: "boots" }, calm)
+    expect(plus.slotEnchants.boots).toBe(1)
+    expect(plus.gold).toBe(1500)
+    expect(playerCombat(plus).haste).toBeGreaterThan(playerCombat(state).haste)
+    const off = reduce(plus, { type: "unequip", slot: "boots" }, calm)
+    expect(off.slotEnchants.boots).toBe(1)
+    expect(off.equipped.boots).toBeNull()
+    const again = reduce(plus, { type: "enchant-slot", slot: "boots" }, calm)
+    expect(again.slotEnchants.boots).toBe(2)
+    expect(again.gold).toBe(0)
+  })
+
+  it("does not enchant an empty slot or a slot you cannot afford", () => {
+    const boots = meanItem(1, "boots", 1)
+    const empty = reduce({ ...freshState(), gold: 5000 }, { type: "enchant-slot", slot: "boots" }, calm)
+    expect(empty.slotEnchants.boots).toBe(0)
+    expect(empty.gold).toBe(5000)
+    const poor = reduce(
+      { ...freshState(), gold: 999, equipped: { ...emptyEquipped(), boots } },
+      { type: "enchant-slot", slot: "boots" },
+      calm,
+    )
+    expect(poor.slotEnchants.boots).toBe(0)
+    expect(poor.gold).toBe(999)
+  })
+})
+
 

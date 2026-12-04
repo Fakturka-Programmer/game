@@ -69,17 +69,17 @@ export const UPGRADES: UpgradeView[] = [
     id: "attack",
     name: "Атака",
     current: (state) =>
-      withGear(String(attackDamage(state.levels.attack)), gearTotals(state.equipped).attack),
+      withGear(String(attackDamage(state.levels.attack)), gearTotals(state.equipped, state.slotEnchants).attack),
     next: (state) =>
-      withGear(String(attackDamage(state.levels.attack + 1)), gearTotals(state.equipped).attack),
+      withGear(String(attackDamage(state.levels.attack + 1)), gearTotals(state.equipped, state.slotEnchants).attack),
   },
   {
     id: "health",
     name: "Здоровье",
     current: (state) =>
-      withGear(String(playerMaxHp(state.levels.health)), gearTotals(state.equipped).hp),
+      withGear(String(playerMaxHp(state.levels.health)), gearTotals(state.equipped, state.slotEnchants).hp),
     next: (state) =>
-      withGear(String(playerMaxHp(state.levels.health + 1)), gearTotals(state.equipped).hp),
+      withGear(String(playerMaxHp(state.levels.health + 1)), gearTotals(state.equipped, state.slotEnchants).hp),
   },
   {
     id: "attackSpeed",
@@ -91,9 +91,12 @@ export const UPGRADES: UpgradeView[] = [
     id: "healthRegen",
     name: "Восстановление здоровья",
     current: (state) =>
-      regenLabel(healthRegen(state.levels.healthRegen), gearTotals(state.equipped).healthRegen ?? 0),
+      regenLabel(healthRegen(state.levels.healthRegen), gearTotals(state.equipped, state.slotEnchants).healthRegen ?? 0),
     next: (state) =>
-      regenLabel(healthRegen(state.levels.healthRegen + 1), gearTotals(state.equipped).healthRegen ?? 0),
+      regenLabel(
+        healthRegen(state.levels.healthRegen + 1),
+        gearTotals(state.equipped, state.slotEnchants).healthRegen ?? 0,
+      ),
   },
 ]
 
@@ -106,7 +109,7 @@ export function nextUpgradeCost(state: GameState, id: UpgradeId): number | null 
 export type StatLine = { key: string; label: string; text: string }
 
 function speedLabel(state: GameState, level: number): string {
-  const haste = gearTotals(state.equipped).attackSpeed
+  const haste = gearTotals(state.equipped, state.slotEnchants).attackSpeed
   return `${formatDecimal(attacksPerSecond(level, haste))} уд/с`
 }
 
