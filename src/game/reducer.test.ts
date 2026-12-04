@@ -8,7 +8,7 @@ import {
   BOSS_FAIL_NOTICE_MS,
   BOSS_TIMER_MS,
 } from "./balance.ts"
-import { skillCost, totalSkillPurchases } from "./progress.ts"
+import { skillCost, totalSkillPurchases, xpToNextLevel } from "./progress.ts"
 import { ru } from "./content.ts"
 import { bossDustRange, emptyLootFilter } from "./dust.ts"
 import { emptyEquipped, fullSet, meanItem } from "./items.ts"
@@ -267,7 +267,7 @@ describe("fight", () => {
     expect(hit.floats[0]?.amount).toBe(playerCombat(hit).attack)
   })
 
-  it("regens health between hits from the berserker skill", () => {
+  it("regens a share of max HP between hits from the berserker skill", () => {
     const start = {
       ...freshState(),
       levels: { ...freshState().levels, healthRegen: 10 },
@@ -277,7 +277,41 @@ describe("fight", () => {
       nextEnemyHitAt: 9_000,
     }
     const later = reduce(start, { type: "tick", now: 2_000 }, calm)
-    expect(later.playerHp).toBeCloseTo(56, 5)
+    expect(later.playerHp).toBeCloseTo(50 + playerCombat(start).regen, 5)
+  })
+
+  it("heals more per second when max HP is higher", () => {
+    const low = {
+      ...freshState(),
+      levels: { ...freshState().levels, healthRegen: 10 },
+      playerHp: 50,
+      lastTickAt: 1_000,
+      nextPlayerHitAt: 9_000,
+      nextEnemyHitAt: 9_000,
+    }
+    const high = {
+      ...low,
+      levels: { ...low.levels, health: 10, healthRegen: 10 },
+    }
+    const lowLater = reduce(low, { type: "tick", now: 2_000 }, calm)
+    const highLater = reduce(high, { type: "tick", now: 2_000 }, calm)
+    expect(highLater.playerHp - 50).toBeGreaterThan(lowLater.playerHp - 50)
+  })
+
+  it("announces the new level and remaining skill points", () => {
+    const need = xpToNextLevel(1)
+    const start = {
+      ...freshState(),
+      enemyKind: "wolf" as const,
+      xp: need - 1,
+      enemyHp: 1,
+      nextPlayerHitAt: 1_000,
+      nextEnemyHitAt: 9_000,
+    }
+    const hit = reduce(start, { type: "tick", now: 1_000 }, calm)
+    expect(hit.heroLevel).toBe(2)
+    expect(hit.notice).toMatch(/Уровень 2/)
+    expect(hit.notice).toMatch(new RegExp(`Очков навыка: ${hit.skillPoints}`))
   })
 
   it("hurts the player on the timer without a player swing", () => {

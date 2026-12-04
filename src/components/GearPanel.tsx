@@ -147,7 +147,10 @@ export function GearPanel({
             <StatChip label="Здоровье" value={String(combat.maxHp)} />
             <StatChip label="Броня" value={String(combat.armor)} />
             <StatChip label="Скорость" value={`${formatDecimal(combat.attacksPerSecond)} уд/с`} />
-            <StatChip label="Реген" value={`${formatDecimal(combat.regen)} HP/с`} />
+            <StatChip
+              label="Реген"
+              value={`${formatDecimal(combat.regenRate * 100)}% · ${formatDecimal(combat.regen)} HP/с`}
+            />
           </div>
         </div>
 

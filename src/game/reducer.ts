@@ -11,6 +11,7 @@ import {
   playerMaxHp,
   BOSS_FAIL_NOTICE_MS,
   BOSS_TIMER_MS,
+  LEVEL_NOTICE_MS,
 } from "./balance.ts"
 import { ru } from "./content.ts"
 import {
@@ -329,12 +330,17 @@ function finishEnemyKill(state: GameState, now: number, rng: Rng): GameState {
   const gold = state.gold + goldReward(state.floor, state.fightingBoss)
   const kills = state.kills + 1
   const progress = applyXp(state, xpFromKill(state.floor, state.fightingBoss))
+  const leveled = progress.heroLevel > state.heroLevel
+  const levelNotice = leveled
+    ? `Уровень ${progress.heroLevel}. Очков навыка: ${progress.skillPoints}`
+    : null
   const extra: Partial<GameState> = {
     gold,
     kills,
     ...progress,
     lastHitAt: now,
-    notice: drops.notice,
+    notice: levelNotice ?? drops.notice,
+    noticeUntil: leveled ? now + LEVEL_NOTICE_MS : 0,
     inventory: drops.inventory,
     itemSerial: drops.itemSerial,
     lootToasts: drops.lootToasts,
