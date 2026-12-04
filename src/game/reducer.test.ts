@@ -15,6 +15,7 @@ import { bossDustRange, emptyLootFilter } from "./dust.ts"
 import { emptyEquipped, fullSet, meanItem } from "./items.ts"
 import { berserkerPostKillDelayMs, deathDownStart, reviveReadyAt, YOU_DIED_MS } from "./berserker.ts"
 import { ratDeathDoneAt, ratDeathMs } from "./rat.ts"
+import { snakeDeathDoneAt } from "./snake.ts"
 import { playerCombat } from "./stats.ts"
 import { freshState, reduce } from "./reducer.ts"
 import { biomeOf, describeEnemy, FOREST, poolOf, waveOf } from "./world.ts"
@@ -118,6 +119,25 @@ describe("farm", () => {
     expect(spawned.kills).toBe(1)
     expect(spawned.enemyFatalAt).toBe(0)
     expect(spawned.enemyKind).not.toBe("rat")
+  })
+
+  it("holds the snake corpse until the death clip ends", () => {
+    const start = {
+      ...freshState(),
+      enemyKind: "snake" as const,
+      enemyHp: 1,
+      nextPlayerHitAt: 50,
+      nextEnemyHitAt: 9_000,
+    }
+    const dying = reduce(start, { type: "tick", now: 50 }, calm)
+    expect(dying.enemyFatalAt).toBe(50)
+    expect(dying.kills).toBe(0)
+    const mid = reduce(dying, { type: "tick", now: snakeDeathDoneAt(50) - 1 }, calm)
+    expect(mid.kills).toBe(0)
+    expect(mid.enemyKind).toBe("snake")
+    const spawned = reduce(dying, { type: "tick", now: snakeDeathDoneAt(50) }, calm)
+    expect(spawned.kills).toBe(1)
+    expect(spawned.enemyFatalAt).toBe(0)
   })
 
   it("does not refill health after a farm kill", () => {
@@ -410,7 +430,7 @@ describe("floors", () => {
     expect(biomeOf(1)).toBe("forest")
     expect(biomeOf(10)).toBe("forest")
     expect(biomeOf(11)).toBe("desert")
-    expect(poolOf(1).map((entry) => entry.kind)).toEqual(["rat", "wolf", "bear"])
+    expect(poolOf(1).map((entry) => entry.kind)).toEqual(["rat", "wolf", "snake"])
     expect(poolOf(11).map((entry) => entry.kind)).toEqual(["scorpion", "worm", "lizard"])
     expect(enemyMaxHp(1, true)).toBeGreaterThan(enemyMaxHp(1, false) * 2)
     expect(goldReward(1, true)).toBeGreaterThan(goldReward(1, false) * 4)
