@@ -5,6 +5,7 @@ import {
   Footprints,
   Gem,
   Hand,
+  HardHat,
   Layers,
   Mountain,
   Shield,
@@ -23,6 +24,7 @@ import {
   itemScore,
   ZERO_STATS,
 } from "../game/items.ts"
+import { EMPTY_SLOT_ART, SLOT_ART } from "./gearArt.ts"
 import { rarityInkClass, raritySlotClass } from "../game/rarity.ts"
 import { playerCombat } from "../game/stats.ts"
 import type { EquipSlot, Equipped, GameState, GearSlot, Item, Rarity } from "../game/types.ts"
@@ -33,6 +35,7 @@ import { Berserker } from "./figures.tsx"
 
 const SLOT_ICONS: Record<GearSlot, typeof Sword> = {
   sword: Sword,
+  helmet: HardHat,
   armor: Shield,
   chainmail: Shirt,
   greaves: Layers,
@@ -44,17 +47,19 @@ const SLOT_ICONS: Record<GearSlot, typeof Sword> = {
 }
 
 const DOLL: { slot: EquipSlot; area: string }[] = [
-  { slot: "amulet", area: "amulet" },
+  { slot: "helmet", area: "helm" },
   { slot: "shoulders", area: "shoulders" },
-  { slot: "chainmail", area: "chainmail" },
   { slot: "bracers", area: "bracers" },
+  { slot: "amulet1", area: "amulet1" },
+  { slot: "amulet2", area: "amulet2" },
   { slot: "sword", area: "sword" },
   { slot: "armor", area: "armor" },
   { slot: "greaves", area: "greaves" },
+  { slot: "chainmail", area: "chainmail" },
   { slot: "boots", area: "boots" },
-  { slot: "ring1", area: "ring1" },
-  { slot: "ring2", area: "ring2" },
 ]
+
+const RING_DOLL: EquipSlot[] = ["ring1", "ring2", "ring3", "ring4"]
 
 type HoverTip = {
   item: Item
@@ -92,6 +97,17 @@ export function GearPanel({
   const highlight =
     picked?.from === "bag" ? compareToEquipped(picked.item, state.equipped).slot : picked?.from ?? null
 
+  const pickSlot = (slot: EquipSlot) => {
+    const worn = state.equipped[slot]
+    if (picked?.from === "bag") {
+      onEquip(picked.item.id)
+      setPicked(null)
+      return
+    }
+    if (!worn) return
+    setPicked((current) => (current?.from === slot ? null : { item: worn, from: slot }))
+  }
+
   const showTip = (item: Item, el: HTMLElement) => {
     const rect = el.getBoundingClientRect()
     const x = Math.min(window.innerWidth - 132, Math.max(132, rect.left + rect.width / 2))
@@ -118,7 +134,7 @@ export function GearPanel({
       onScroll={() => setTip(null)}
     >
       <div className="mx-auto grid w-full max-w-6xl gap-4 p-3 sm:p-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_20rem]">
-        <div className="order-3 flex flex-col gap-3 xl:order-1">
+        <div className="order-1 flex flex-col gap-3">
           <div className="doll-grid mx-auto">
             {DOLL.map((entry) => (
               <div key={entry.slot} style={{ gridArea: entry.area }}>
@@ -132,23 +148,32 @@ export function GearPanel({
                       : 0
                   }
                   selected={picked?.from === entry.slot}
-                  onClick={() => {
-                    const worn = state.equipped[entry.slot]
-                    if (picked?.from === "bag") {
-                      onEquip(picked.item.id)
-                      setPicked(null)
-                      return
-                    }
-                    if (!worn) return
-                    setPicked((current) =>
-                      current?.from === entry.slot ? null : { item: worn, from: entry.slot },
-                    )
-                  }}
+                  onPick={() => pickSlot(entry.slot)}
                 />
               </div>
             ))}
-            <div className="flex items-center justify-center" style={{ gridArea: "hero" }}>
-              <Berserker pose="idle" />
+            <div className="pointer-events-none flex items-center justify-center" style={{ gridArea: "ghost" }}>
+              <GhostSpear item={state.equipped.sword} />
+            </div>
+            <div className="flex items-end justify-center pb-1" style={{ gridArea: "hero" }}>
+              <Berserker pose="idle" compact />
+            </div>
+            <div className="doll-rings" style={{ gridArea: "rings" }}>
+              {RING_DOLL.map((slot) => (
+                <SlotButton
+                  key={slot}
+                  slot={slot}
+                  item={state.equipped[slot]}
+                  highlighted={highlight === slot}
+                  upgrade={
+                    picked?.from === "bag" && highlight === slot
+                      ? itemScore(picked.item) - itemScore(state.equipped[slot] ?? ZERO_STATS)
+                      : 0
+                  }
+                  selected={picked?.from === slot}
+                  onPick={() => pickSlot(slot)}
+                />
+              ))}
             </div>
           </div>
 
@@ -164,7 +189,7 @@ export function GearPanel({
           </div>
         </div>
 
-        <div className="order-1 flex flex-col gap-3 xl:order-2">
+        <div className="order-2 flex flex-col gap-3">
           {picked && (
             <ItemCard
               item={picked.item}
@@ -239,7 +264,7 @@ export function GearPanel({
           </div>
         </div>
 
-        <div className="order-2 xl:order-3">
+        <div className="order-3">
           <LootTools
             state={state}
             onSalvageAll={() => {
@@ -280,26 +305,24 @@ function SlotButton({
   highlighted,
   selected,
   upgrade,
-  onClick,
+  onPick,
 }: {
   slot: EquipSlot
   item: Item | null
   highlighted: boolean
   selected: boolean
   upgrade: number
-  onClick: () => void
+  onPick: () => void
 }) {
-  const gearSlot = slot === "ring1" || slot === "ring2" ? "ring" : slot
-  const Icon = SLOT_ICONS[gearSlot]
   return (
     <button
       type="button"
       data-testid={`slot-${slot}`}
-      onClick={onClick}
+      onClick={onPick}
       aria-label={item ? `${EQUIP_LABELS[slot]}: ${item.name}` : EQUIP_LABELS[slot]}
       className={`slot-cell relative ${item ? raritySlotClass(item.rarity) : "slot-empty"} ${highlighted ? "slot-target" : ""} ${selected ? "ring-2 ring-gold" : ""}`}
     >
-      {item ? <ItemGlyph item={item} /> : <Icon className="size-5 text-bone/35 sm:size-6" />}
+      {item ? <ItemGlyph item={item} /> : <EmptyGlyph />}
       {highlighted && upgrade > 0.4 && (
         <span className="absolute -right-1 -top-1 rounded bg-[oklch(0.72_0.17_145)] px-1 text-[9px] font-bold text-black">
           ↑
@@ -309,12 +332,40 @@ function SlotButton({
   )
 }
 
+function GhostSpear({ item }: { item: Item | null }) {
+  return (
+    <div
+      className={`slot-cell slot-ghost ${item ? raritySlotClass(item.rarity) : "slot-empty"}`}
+      aria-hidden
+      data-testid="slot-spear-ghost"
+    >
+      <img src={SLOT_ART.sword ?? EMPTY_SLOT_ART} alt="" className="slot-art slot-art-ghost" />
+    </div>
+  )
+}
+
+function EmptyGlyph() {
+  return <img src={EMPTY_SLOT_ART} alt="" className="slot-art" />
+}
+
 function ItemGlyph({ item }: { item: Item }) {
+  const art = SLOT_ART[item.slot]
+  if (art) {
+    return (
+      <span className="relative block h-full w-full">
+        <img src={art} alt="" className="slot-art" />
+        <span className="absolute bottom-0.5 left-0 right-0 text-center text-[9px] leading-none text-bone/90">
+          {stageTag(item.tier)}
+        </span>
+      </span>
+    )
+  }
   const Icon = SLOT_ICONS[item.slot]
   return (
-    <span className="flex flex-col items-center gap-0.5">
-      <Icon className={`size-5 sm:size-6 ${rarityInkClass(item.rarity)}`} />
-      <span className="text-[9px] leading-none text-bone/80">{stageTag(item.tier)}</span>
+    <span className="relative flex h-full w-full flex-col items-center justify-center">
+      <img src={EMPTY_SLOT_ART} alt="" className="slot-art absolute inset-0 opacity-70" />
+      <Icon className={`relative z-10 size-5 sm:size-6 ${rarityInkClass(item.rarity)}`} />
+      <span className="relative z-10 text-[9px] leading-none text-bone/80">{stageTag(item.tier)}</span>
     </span>
   )
 }

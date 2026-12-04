@@ -29,6 +29,7 @@ export type FloatText = {
 
 export type GearSlot =
   | "sword"
+  | "helmet"
   | "armor"
   | "chainmail"
   | "greaves"
@@ -40,6 +41,7 @@ export type GearSlot =
 
 export type EquipSlot =
   | "sword"
+  | "helmet"
   | "armor"
   | "chainmail"
   | "greaves"
@@ -48,7 +50,10 @@ export type EquipSlot =
   | "bracers"
   | "ring1"
   | "ring2"
-  | "amulet"
+  | "ring3"
+  | "ring4"
+  | "amulet1"
+  | "amulet2"
 
 export type Rarity = "grey" | "green" | "blue" | "purple" | "yellow" | "red"
 

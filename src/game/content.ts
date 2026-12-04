@@ -6,7 +6,14 @@ import {
   UPGRADE_CAPS,
 } from "./balance.ts"
 import { skillCost, totalSkillPurchases } from "./progress.ts"
-import { compareToEquipped, compareVerdict, gearTotals, SLOT_LABELS, ZERO_STATS } from "./items.ts"
+import {
+  compareToEquipped,
+  compareVerdict,
+  gearSlotOf,
+  gearTotals,
+  SLOT_LABELS,
+  ZERO_STATS,
+} from "./items.ts"
 import { RARITY_LABELS } from "./rarity.ts"
 import type { EquipSlot, Equipped, GameState, GearSlot, Item, ItemStats, UpgradeId } from "./types.ts"
 import { chapterOf, waveOf } from "./world.ts"
@@ -183,8 +190,9 @@ export function itemCompareView(item: Item, equipped: Equipped) {
 }
 
 const EMPTY_WORN: Record<GearSlot, string> = {
-  sword: "Меч не надет",
-  armor: "Броня не надета",
+  sword: "Копьё не надето",
+  helmet: "Шлем не надет",
+  armor: "Нагрудник не надет",
   chainmail: "Кольчуга не надета",
   greaves: "Поножи не надеты",
   boots: "Ботинки не надеты",
@@ -195,10 +203,7 @@ const EMPTY_WORN: Record<GearSlot, string> = {
 }
 
 export function wornSlotLabel(slot: EquipSlot, worn: Item | null): string {
-  if (!worn) {
-    const gear = slot === "ring1" || slot === "ring2" ? "ring" : slot
-    return EMPTY_WORN[gear]
-  }
+  if (!worn) return EMPTY_WORN[gearSlotOf(slot)]
   return `Надето: ${worn.name}`
 }
 
