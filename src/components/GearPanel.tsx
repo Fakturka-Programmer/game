@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import {
   CircleDot,
@@ -98,6 +98,7 @@ export function GearPanel({
   onCraft: (rarity: Rarity, tier: number) => void
 }) {
   const [picked, setPicked] = useState<{ item: Item; from: "bag" | EquipSlot } | null>(null)
+  const [placing, setPlacing] = useState(false)
   const [tip, setTip] = useState<HoverTip | null>(null)
   const combat = playerCombat(state)
   const livePicked =
@@ -106,9 +107,20 @@ export function GearPanel({
       : picked?.from
         ? state.equipped[picked.from]
         : null
+  const placingItem =
+    placing && picked?.from === "bag" && livePicked && (livePicked.slot === "ring" || livePicked.slot === "amulet")
+      ? livePicked
+      : null
 
-  const slotTargeted = (slot: EquipSlot) =>
-    picked?.from === "bag" ? canWearIn(picked.item, slot) : picked?.from === slot
+  const slotTargeted = (slot: EquipSlot) => {
+    if (placingItem) return canWearIn(placingItem, slot)
+    if (placing) return false
+    if (picked?.from === "bag") {
+      if (picked.item.slot === "ring" || picked.item.slot === "amulet") return false
+      return canWearIn(picked.item, slot)
+    }
+    return picked?.from === slot
+  }
 
   const pickSlot = (slot: EquipSlot) => {
     const worn = state.equipped[slot]
@@ -116,17 +128,32 @@ export function GearPanel({
       if (!canWearIn(picked.item, slot)) return
       onEquip(picked.item.id, slot)
       setPicked(null)
+      setPlacing(false)
       return
     }
+    if (placing) return
     if (!worn) return
     setPicked((current) => (current?.from === slot ? null : { item: worn, from: slot }))
   }
 
+  const stopPlacing = () => setPlacing(false)
+
   const clearPicked = (event: { target: EventTarget; currentTarget: EventTarget }) => {
     const node = event.target as HTMLElement
-    if (node.closest("button, [data-testid='item-card']")) return
+    if (node.closest("button, [data-testid='item-card'], [data-testid='equip-veil']")) return
     setPicked(null)
+    setPlacing(false)
   }
+
+  useEffect(() => {
+    if (!placing) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return
+      setPlacing(false)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [placing])
 
   const showTip = (item: Item, el: HTMLElement) => {
     const rect = el.getBoundingClientRect()
@@ -152,12 +179,22 @@ export function GearPanel({
       state={state}
       onClose={onClose}
       onScroll={() => setTip(null)}
+      veil={Boolean(placingItem)}
+      onVeilClick={stopPlacing}
     >
       <div
-        className="mx-auto grid w-full max-w-6xl gap-4 p-3 sm:p-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_20rem]"
+        className="relative mx-auto grid w-full max-w-6xl gap-4 p-3 sm:p-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_20rem]"
         onClick={clearPicked}
       >
-        <div className="order-1 flex flex-col gap-3">
+        <div className="relative order-1 flex flex-col gap-3">
+          {placingItem && (
+            <p
+              className="pointer-events-none absolute left-1/2 top-2 z-30 -translate-x-1/2 whitespace-nowrap rounded-md bg-black/75 px-3 py-1 font-display text-sm text-gold shadow-lg"
+              data-testid="equip-place-hint"
+            >
+              Куда надеть? Нажми слот {placingItem.slot === "ring" ? "кольца" : "амулета"}
+            </p>
+          )}
           <div className="doll-grid mx-auto">
             {DOLL.map((entry) => (
               <div
@@ -169,6 +206,7 @@ export function GearPanel({
                   slot={entry.slot}
                   item={state.equipped[entry.slot]}
                   highlighted={slotTargeted(entry.slot)}
+                  placing={Boolean(placingItem && canWearIn(placingItem, entry.slot))}
                   upgrade={
                     picked?.from === "bag" && canWearIn(picked.item, entry.slot)
                       ? itemScore(picked.item) - itemScore(state.equipped[entry.slot] ?? ZERO_STATS)
@@ -192,6 +230,7 @@ export function GearPanel({
                   slot={slot}
                   item={state.equipped[slot]}
                   highlighted={slotTargeted(slot)}
+                  placing={Boolean(placingItem && canWearIn(placingItem, slot))}
                   upgrade={
                     picked?.from === "bag" && canWearIn(picked.item, slot)
                       ? itemScore(picked.item) - itemScore(state.equipped[slot] ?? ZERO_STATS)
@@ -222,22 +261,41 @@ export function GearPanel({
               item={livePicked}
               equipped={state.equipped}
               worn={picked.from !== "bag"}
-              actionLabel={picked.from === "bag" ? "Надеть" : "Снять"}
+              raised={Boolean(placingItem)}
+              actionLabel={
+                placingItem ? "Отмена" : picked.from === "bag" ? "Надеть" : "Снять"
+              }
               onAction={() => {
-                if (picked.from === "bag") onEquip(livePicked.id)
-                else onUnequip(picked.from)
+                if (placingItem) {
+                  stopPlacing()
+                  return
+                }
+                if (picked.from === "bag") {
+                  if (livePicked.slot === "ring" || livePicked.slot === "amulet") {
+                    setPlacing(true)
+                    return
+                  }
+                  onEquip(livePicked.id)
+                  setPicked(null)
+                  return
+                }
+                onUnequip(picked.from)
                 setPicked(null)
               }}
               onLock={picked.from === "bag" ? () => onToggleLock(livePicked.id) : undefined}
               onSalvage={
-                picked.from === "bag" && !livePicked.locked
+                !placingItem && picked.from === "bag" && !livePicked.locked
                   ? () => {
                       onSalvage(livePicked.id)
                       setPicked(null)
+                      setPlacing(false)
                     }
                   : undefined
               }
-              onClear={() => setPicked(null)}
+              onClear={() => {
+                setPicked(null)
+                setPlacing(false)
+              }}
             />
           )}
 
@@ -253,6 +311,7 @@ export function GearPanel({
                 onClick={() => {
                   onEquipBest()
                   setPicked(null)
+                  setPlacing(false)
                 }}
                 className="h-8 bg-black/40 font-display"
               >
@@ -360,6 +419,7 @@ function SlotButton({
   item,
   highlighted,
   selected,
+  placing,
   upgrade,
   onPick,
 }: {
@@ -367,6 +427,7 @@ function SlotButton({
   item: Item | null
   highlighted: boolean
   selected: boolean
+  placing?: boolean
   upgrade: number
   onPick: () => void
 }) {
@@ -376,7 +437,7 @@ function SlotButton({
       data-testid={`slot-${slot}`}
       onClick={onPick}
       aria-label={item ? `${EQUIP_LABELS[slot]}: ${item.name}` : EQUIP_LABELS[slot]}
-      className={`slot-cell relative ${jewelSlot(slot) ? "slot-jewel" : ""} ${item ? raritySlotClass(item.rarity) : "slot-empty"} ${highlighted ? "slot-target" : ""} ${selected ? "ring-2 ring-gold" : ""}`}
+      className={`slot-cell relative ${jewelSlot(slot) ? "slot-jewel" : ""} ${item ? raritySlotClass(item.rarity) : "slot-empty"} ${highlighted ? "slot-target" : ""} ${placing ? "slot-place" : ""} ${selected ? "ring-2 ring-gold" : ""}`}
     >
       {item ? <ItemGlyph item={item} /> : <EmptyGlyph />}
       {highlighted && upgrade > 0.4 && (
@@ -427,6 +488,7 @@ function ItemCard({
   item,
   equipped,
   worn,
+  raised,
   actionLabel,
   onAction,
   onLock,
@@ -436,6 +498,7 @@ function ItemCard({
   item: Item
   equipped: Equipped
   worn?: boolean
+  raised?: boolean
   actionLabel: string
   onAction: () => void
   onLock?: () => void
@@ -443,7 +506,10 @@ function ItemCard({
   onClear: () => void
 }) {
   return (
-    <div className={`rounded-xl p-3 ring-1 ${raritySlotClass(item.rarity)}`} data-testid="item-card">
+    <div
+      className={`rounded-xl p-3 ring-1 ${raritySlotClass(item.rarity)} ${raised ? "relative z-30" : ""}`}
+      data-testid="item-card"
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className={`font-display text-sm ${rarityInkClass(item.rarity)}`}>{item.name}</p>
