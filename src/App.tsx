@@ -19,6 +19,7 @@ export default function App() {
     travel,
     buy,
     equip,
+    equipBest,
     unequip,
     salvage,
     salvageAll,
@@ -76,6 +77,7 @@ export default function App() {
           state={state}
           onClose={() => setPanel(null)}
           onEquip={equip}
+          onEquipBest={equipBest}
           onUnequip={unequip}
           onSalvage={salvage}
           onSalvageAll={salvageAll}
