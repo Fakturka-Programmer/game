@@ -410,14 +410,79 @@ export function weakerRing(equipped: Equipped): EquipSlot {
   return weakerOf(equipped, RING_EQUIP)
 }
 
-export function targetSlot(item: Item, equipped: Equipped): EquipSlot {
-  if (item.slot === "ring") {
-    return RING_EQUIP.find((slot) => !equipped[slot]) ?? weakerOf(equipped, RING_EQUIP)
-  }
-  if (item.slot === "amulet") {
-    return AMULET_EQUIP.find((slot) => !equipped[slot]) ?? weakerOf(equipped, AMULET_EQUIP)
-  }
+export function canWearIn(item: Item, slot: EquipSlot): boolean {
+  return gearSlotOf(slot) === item.slot
+}
+
+export function targetSlot(item: Item, equipped: Equipped, preferred?: EquipSlot): EquipSlot {
+  if (preferred && canWearIn(item, preferred)) return preferred
+  if (item.slot === "ring") return pickJewelrySlot(item, equipped, RING_EQUIP)
+  if (item.slot === "amulet") return pickJewelrySlot(item, equipped, AMULET_EQUIP)
   return item.slot as EquipSlot
+}
+
+function pickJewelrySlot(item: Item, equipped: Equipped, slots: EquipSlot[]): EquipSlot {
+  if (item.slot === "ring") {
+    const kind = item.ringKind ?? "ward"
+    const same = slots.filter((slot) => equipped[slot]?.ringKind === kind)
+    if (same.length > 0) return weakerOf(equipped, same)
+  }
+  return slots.find((slot) => !equipped[slot]) ?? weakerOf(equipped, slots)
+}
+
+function fillRingSlots(
+  next: Equipped,
+  equipped: Equipped,
+  inventory: Item[],
+  wornIds: Set<number>,
+  used: Set<number>,
+) {
+  const pool = [
+    ...RING_EQUIP.map((slot) => equipped[slot]),
+    ...inventory.filter((item) => item.slot === "ring"),
+  ].filter((item): item is Item => item !== null)
+  const unique = pool.filter((item, index, list) => list.findIndex((entry) => entry.id === item.id) === index)
+  const chosen: Item[] = []
+  for (const kind of RING_KINDS) {
+    const best = unique
+      .filter((item) => (item.ringKind ?? "ward") === kind)
+      .reduce<Item | null>((current, item) => betterItem(current, item, wornIds), null)
+    if (best && !chosen.some((item) => item.id === best.id)) chosen.push(best)
+  }
+  const rest = unique
+    .filter((item) => !chosen.some((entry) => entry.id === item.id))
+    .sort((a, b) => {
+      const winner = betterItem(a, b, wornIds)
+      if (winner === a) return -1
+      if (winner === b) return 1
+      return 0
+    })
+  for (const item of rest) {
+    if (chosen.length >= RING_EQUIP.length) break
+    chosen.push(item)
+  }
+  assignShared(next, equipped, RING_EQUIP, chosen.slice(0, RING_EQUIP.length), used)
+}
+
+function assignShared(
+  next: Equipped,
+  equipped: Equipped,
+  slots: EquipSlot[],
+  chosen: Item[],
+  used: Set<number>,
+) {
+  for (const item of chosen) {
+    const home = slots.find((slot) => equipped[slot]?.id === item.id)
+    if (home) next[home] = item
+  }
+  for (const item of chosen) {
+    if (slots.some((slot) => next[slot]?.id === item.id)) continue
+    const empty = slots.find((slot) => !next[slot])
+    if (empty) next[empty] = item
+  }
+  for (const slot of slots) {
+    if (next[slot]) used.add(next[slot]!.id)
+  }
 }
 
 function fillSharedSlots(
@@ -442,18 +507,7 @@ function fillSharedSlots(
   const top = pool
     .filter((item, index, list) => list.findIndex((entry) => entry.id === item.id) === index)
     .slice(0, slots.length)
-  for (const item of top) {
-    const home = slots.find((slot) => equipped[slot]?.id === item.id)
-    if (home) next[home] = item
-  }
-  for (const item of top) {
-    if (slots.some((slot) => next[slot]?.id === item.id)) continue
-    const empty = slots.find((slot) => !next[slot])
-    if (empty) next[empty] = item
-  }
-  for (const slot of slots) {
-    if (next[slot]) used.add(next[slot]!.id)
-  }
+  assignShared(next, equipped, slots, top, used)
 }
 
 function betterItem(a: Item | null, b: Item | null, wornIds: Set<number>): Item | null {
@@ -493,7 +547,7 @@ export function bestLoadout(
     }
   }
 
-  fillSharedSlots(next, equipped, inventory, "ring", RING_EQUIP, wornIds, used)
+  fillRingSlots(next, equipped, inventory, wornIds, used)
   fillSharedSlots(next, equipped, inventory, "amulet", AMULET_EQUIP, wornIds, used)
 
   const leftover = [

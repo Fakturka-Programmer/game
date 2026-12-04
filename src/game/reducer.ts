@@ -55,7 +55,7 @@ export type Action =
   | { type: "retreat-boss"; now: number }
   | { type: "travel"; floor: number; now: number }
   | { type: "buy"; id: UpgradeId }
-  | { type: "equip"; id: number }
+  | { type: "equip"; id: number; slot?: EquipSlot }
   | { type: "equip-best" }
   | { type: "unequip"; slot: EquipSlot }
   | { type: "salvage"; id: number }
@@ -131,7 +131,7 @@ export function reduce(state: GameState, action: Action, rng: Rng = Math.random)
     case "buy":
       return buy(state, action.id)
     case "equip":
-      return equipItem(state, action.id)
+      return equipItem(state, action.id, action.slot)
     case "equip-best":
       return equipBest(state)
     case "unequip":
@@ -563,15 +563,15 @@ function finishRevive(state: GameState, now: number, rng: Rng): GameState {
   }
 }
 
-function equipItem(state: GameState, id: number): GameState {
+function equipItem(state: GameState, id: number, slot?: EquipSlot): GameState {
   const index = state.inventory.findIndex((item) => item.id === id)
   if (index < 0) return state
   const item = state.inventory[index]
-  const slot = targetSlot(item, state.equipped)
-  const swapped = state.equipped[slot]
+  const target = targetSlot(item, state.equipped, slot)
+  const swapped = state.equipped[target]
   const inventory = state.inventory.filter((entry) => entry.id !== id)
   if (swapped) inventory.push(swapped)
-  const equipped = { ...state.equipped, [slot]: item }
+  const equipped = { ...state.equipped, [target]: item }
   return applyHpDelta(state, { equipped, inventory })
 }
 

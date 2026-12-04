@@ -8,6 +8,7 @@ import {
   emptyEquipped,
   meanItem,
   RING_BASE,
+  targetSlot,
   ZERO_STATS,
 } from "./items.ts"
 import type { Item } from "./types.ts"
@@ -208,6 +209,43 @@ describe("ring kinds", () => {
     expect(ring.attack).toBeGreaterThan(0)
     expect(ring.attackSpeed).toBeGreaterThan(0)
     expect(ring.hp).toBe(0)
+  })
+
+  it("keeps a mix when equip-best finds an attack ring and four health rings", () => {
+    const wards = [1, 2, 3, 4].map((id) => meanItem(id, "ring", 1, "grey", "ward"))
+    const fury = meanItem(5, "ring", 4, "grey", "fury")
+    const equipped = {
+      ...emptyEquipped(),
+      ring1: wards[0],
+      ring2: wards[1],
+      ring3: wards[2],
+      ring4: wards[3],
+    }
+    const next = bestLoadout(equipped, [fury])
+    const kinds = [next.equipped.ring1, next.equipped.ring2, next.equipped.ring3, next.equipped.ring4].map(
+      (item) => item?.ringKind,
+    )
+    expect(kinds.filter((kind) => kind === "fury")).toHaveLength(1)
+    expect(kinds.filter((kind) => kind === "ward")).toHaveLength(3)
+    expect(next.inventory).toHaveLength(1)
+    expect(next.inventory[0]?.ringKind).toBe("ward")
+  })
+
+  it("puts a bag ring into the clicked slot, not the weakest one", () => {
+    const wards = [1, 2, 3, 4].map((id) => ({
+      ...meanItem(id, "ring", 1, "grey", "ward"),
+      hp: id,
+    }))
+    const fury = meanItem(5, "ring", 1, "grey", "fury")
+    const equipped = {
+      ...emptyEquipped(),
+      ring1: wards[0],
+      ring2: wards[1],
+      ring3: wards[2],
+      ring4: wards[3],
+    }
+    expect(targetSlot(fury, equipped)).toBe("ring1")
+    expect(targetSlot(fury, equipped, "ring3")).toBe("ring3")
   })
 
   it("rolls ward rings for health and regen", () => {

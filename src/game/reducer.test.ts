@@ -593,6 +593,22 @@ describe("gear", () => {
     expect(state.inventory.some((item) => item.id === 1)).toBe(true)
   })
 
+  it("equips a bag ring into a chosen slot", () => {
+    const ward = meanItem(1, "ring", 1, "grey", "ward")
+    const fury = meanItem(2, "ring", 1, "grey", "fury")
+    let state = freshState()
+    state = {
+      ...state,
+      equipped: { ...emptyEquipped(), ring1: ward },
+      inventory: [fury],
+      itemSerial: 3,
+    }
+    state = reduce(state, { type: "equip", id: 2, slot: "ring1" }, calm)
+    expect(state.equipped.ring1?.id).toBe(2)
+    expect(state.equipped.ring1?.ringKind).toBe("fury")
+    expect(state.inventory.map((item) => item.id)).toEqual([1])
+  })
+
   it("returns an unequipped piece to the bag", () => {
     const dropped = killCurrent(freshState(), 0, greedy).state
     const item = dropped.inventory[0]
