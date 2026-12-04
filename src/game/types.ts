@@ -13,7 +13,7 @@ export type Biome = "forest" | "desert"
 export type BeastKind =
   | "rat"
   | "wolf"
-  | "bear"
+  | "snake"
   | "forestBoss"
   | "scorpion"
   | "worm"

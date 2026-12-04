@@ -5,6 +5,7 @@ import {
   enemyMaxHp,
   goldReward,
   playerMaxHp,
+  FARM_DROP_CHANCE,
   BOSS_FAIL_NOTICE_MS,
   BOSS_TIMER_MS,
 } from "./balance.ts"
@@ -14,6 +15,7 @@ import { bossDustRange, emptyLootFilter } from "./dust.ts"
 import { emptyEquipped, fullSet, meanItem } from "./items.ts"
 import { berserkerPostKillDelayMs, deathDownStart, reviveReadyAt, YOU_DIED_MS } from "./berserker.ts"
 import { ratDeathDoneAt, ratDeathMs } from "./rat.ts"
+import { snakeDeathDoneAt } from "./snake.ts"
 import { playerCombat } from "./stats.ts"
 import { freshState, reduce } from "./reducer.ts"
 import { biomeOf, describeEnemy, FOREST, poolOf, waveOf } from "./world.ts"
@@ -30,6 +32,27 @@ function killCurrent(state: ReturnType<typeof freshState>, now = 0, rng = calm) 
     next = reduce(next, { type: "tick", now: t }, rng)
   }
   return { state: next, now: t }
+}
+
+/** P(rng() < FARM_DROP_CHANCE) ≈ share; other rolls stay valid uniforms-ish. */
+function rngForDropShare(share: number) {
+  return () => (Math.random() < share ? 0.01 : 0.99)
+}
+
+function countFarmDrops(kills: number, rng: () => number) {
+  let state = freshState(rng)
+  let now = 0
+  let drops = 0
+  for (let i = 0; i < kills; i++) {
+    const serial = state.itemSerial
+    const killed = killCurrent(state, now, rng)
+    expect(killed.state.kills).toBe(state.kills + 1)
+    expect(killed.state.fightingBoss).toBe(false)
+    if (killed.state.itemSerial > serial) drops += 1
+    state = { ...killed.state, inventory: [], lootToasts: [] }
+    now = killed.now
+  }
+  return drops
 }
 
 function farmUntilAfford(state: ReturnType<typeof freshState>, _id: "attack" | "health") {
@@ -96,6 +119,25 @@ describe("farm", () => {
     expect(spawned.kills).toBe(1)
     expect(spawned.enemyFatalAt).toBe(0)
     expect(spawned.enemyKind).not.toBe("rat")
+  })
+
+  it("holds the snake corpse until the death clip ends", () => {
+    const start = {
+      ...freshState(),
+      enemyKind: "snake" as const,
+      enemyHp: 1,
+      nextPlayerHitAt: 50,
+      nextEnemyHitAt: 9_000,
+    }
+    const dying = reduce(start, { type: "tick", now: 50 }, calm)
+    expect(dying.enemyFatalAt).toBe(50)
+    expect(dying.kills).toBe(0)
+    const mid = reduce(dying, { type: "tick", now: snakeDeathDoneAt(50) - 1 }, calm)
+    expect(mid.kills).toBe(0)
+    expect(mid.enemyKind).toBe("snake")
+    const spawned = reduce(dying, { type: "tick", now: snakeDeathDoneAt(50) }, calm)
+    expect(spawned.kills).toBe(1)
+    expect(spawned.enemyFatalAt).toBe(0)
   })
 
   it("does not refill health after a farm kill", () => {
@@ -388,12 +430,28 @@ describe("floors", () => {
     expect(biomeOf(1)).toBe("forest")
     expect(biomeOf(10)).toBe("forest")
     expect(biomeOf(11)).toBe("desert")
-    expect(poolOf(1).map((entry) => entry.kind)).toEqual(["rat", "wolf", "bear"])
+    expect(poolOf(1).map((entry) => entry.kind)).toEqual(["rat", "wolf", "snake"])
     expect(poolOf(11).map((entry) => entry.kind)).toEqual(["scorpion", "worm", "lizard"])
     expect(enemyMaxHp(1, true)).toBeGreaterThan(enemyMaxHp(1, false) * 2)
     expect(goldReward(1, true)).toBeGreaterThan(goldReward(1, false) * 4)
     expect(enemyInterval(30, true)).toBe(1000)
     expect(enemyInterval(1, false)).toBe(1000)
+  })
+})
+
+describe("farm drop chance", () => {
+  it("at 90% drop share, 20 farm kills yield about 18 pieces", () => {
+    const drops = countFarmDrops(20, rngForDropShare(0.9))
+    expect(drops).toBeGreaterThanOrEqual(12)
+    expect(drops).toBeLessThanOrEqual(20)
+  })
+
+  it("matches the 18% farm roll over a few thousand kills", () => {
+    const kills = 3000
+    const drops = countFarmDrops(kills, Math.random)
+    const expected = kills * FARM_DROP_CHANCE
+    expect(drops).toBeGreaterThan(expected - 80)
+    expect(drops).toBeLessThan(expected + 80)
   })
 })
 

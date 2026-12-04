@@ -25,7 +25,7 @@ export function floorLabel(floor: number): string {
 export const FOREST: EnemyEntry[] = [
   { name: "Лесная крыса", kind: "rat" },
   { name: "Серый волк", kind: "wolf" },
-  { name: "Бурый медведь", kind: "bear" },
+  { name: "Лесная змея", kind: "snake" },
 ]
 
 export const DESERT: EnemyEntry[] = [

@@ -351,9 +351,10 @@ function asFinite(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null
 }
 
-const KINDS: BeastKind[] = ["rat", "wolf", "bear", "scorpion", "worm", "lizard"]
+const KINDS: BeastKind[] = ["rat", "wolf", "snake", "scorpion", "worm", "lizard"]
 
 function asBeastKind(value: unknown): BeastKind | null {
+  if (value === "bear") return "snake"
   return typeof value === "string" && (KINDS as string[]).includes(value)
     ? (value as BeastKind)
     : null

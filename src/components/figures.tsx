@@ -8,6 +8,7 @@ import {
   deathPhase,
 } from "../game/berserker.ts"
 import { ratSheetFrame, RAT_IDLE_OFFSET } from "../game/rat.ts"
+import { snakeSheetFrame, SNAKE_IDLE_OFFSET } from "../game/snake.ts"
 import type { BeastKind } from "../game/types.ts"
 import {
   BERSERKER_IDLE_SHEET_URL,
@@ -23,6 +24,14 @@ import {
   RAT_STANDING_FEET_Y,
   RAT_SHEET_URL,
 } from "./ratFrames.ts"
+import {
+  SNAKE_SHEET_COLS,
+  SNAKE_SHEET_FRAME_HEIGHT,
+  SNAKE_SHEET_FRAME_WIDTH,
+  SNAKE_SHEET_ROWS,
+  SNAKE_STANDING_FEET_Y,
+  SNAKE_SHEET_URL,
+} from "./snakeFrames.ts"
 
 export function Berserker({
   pose = "combat",
@@ -148,6 +157,20 @@ export function Beast({
       />
     )
   }
+  if (kind === "snake") {
+    return (
+      <SnakeSprite
+        flinchKey={flinchKey}
+        huge={huge}
+        compact={compact}
+        lastEnemyHitAt={lastEnemyHitAt}
+        nextEnemyHitAt={nextEnemyHitAt}
+        enemyIntervalMs={enemyIntervalMs}
+        enemyFatalAt={enemyFatalAt}
+        playerFatalAt={playerFatalAt}
+      />
+    )
+  }
   return (
     <div key={flinchKey} className={flinchKey > 0 ? "beast-flinch" : undefined}>
       <svg
@@ -165,7 +188,6 @@ export function Beast({
       >
         <ellipse cx="130" cy="204" rx={boss ? 78 : 52} ry="9" fill="#000" opacity="0.4" />
         {kind === "wolf" && <Wolf />}
-        {kind === "bear" && <Bear />}
         {kind === "forestBoss" && <ForestBoss />}
         {kind === "scorpion" && <Scorpion />}
         {kind === "worm" && <Worm />}
@@ -217,13 +239,7 @@ function RatSprite({
     return () => cancelAnimationFrame(raf)
   }, [lastEnemyHitAt, nextEnemyHitAt, enemyIntervalMs, enemyFatalAt, playerFatalAt])
 
-  const height = huge
-    ? compact
-      ? "h-36"
-      : "h-48 sm:h-56"
-    : compact
-      ? "h-20 sm:h-24"
-      : "h-28 sm:h-32"
+  const height = sheetBeastHeight(huge, compact)
   void flinchKey
 
   const frameScale = RAT_SHEET_FRAME_HEIGHT / RAT_STANDING_FEET_Y
@@ -266,6 +282,94 @@ function RatSprite({
   )
 }
 
+function SnakeSprite({
+  flinchKey,
+  huge,
+  compact,
+  lastEnemyHitAt,
+  nextEnemyHitAt,
+  enemyIntervalMs,
+  enemyFatalAt,
+  playerFatalAt,
+}: {
+  flinchKey: number
+  huge: boolean
+  compact: boolean
+  lastEnemyHitAt: number
+  nextEnemyHitAt: number
+  enemyIntervalMs: number
+  enemyFatalAt: number
+  playerFatalAt: number
+}) {
+  const [frame, setFrame] = useState(SNAKE_IDLE_OFFSET)
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    let raf = 0
+    const loop = () => {
+      const t = Date.now()
+      const next = snakeSheetFrame({
+        now: t,
+        lastEnemyHitAt,
+        nextEnemyHitAt,
+        intervalMs: enemyIntervalMs,
+        enemyFatalAt,
+        playerFatalAt,
+      })
+      setFrame((current) => (current === next ? current : next))
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [lastEnemyHitAt, nextEnemyHitAt, enemyIntervalMs, enemyFatalAt, playerFatalAt])
+
+  const height = sheetBeastHeight(huge, compact)
+  void flinchKey
+  const frameScale = SNAKE_SHEET_FRAME_HEIGHT / SNAKE_STANDING_FEET_Y
+
+  return (
+    <div className="flex justify-center overflow-visible">
+      <div
+        className={`relative ${height}`}
+        style={{
+          aspectRatio: `${SNAKE_SHEET_FRAME_WIDTH} / ${SNAKE_STANDING_FEET_Y}`,
+          width: "auto",
+        }}
+        data-testid="snake"
+        data-frame={frame}
+      >
+        <div
+          className="absolute top-0 left-0 overflow-hidden"
+          style={{
+            width: "100%",
+            height: `${frameScale * 100}%`,
+          }}
+        >
+          <img
+            src={SNAKE_SHEET_URL}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            decoding="sync"
+            fetchPriority="high"
+            className="absolute top-0 left-0 max-w-none"
+            style={{
+              width: `${SNAKE_SHEET_COLS * 100}%`,
+              height: `${SNAKE_SHEET_ROWS * 100}%`,
+              transform: `translate3d(-${(frame % SNAKE_SHEET_COLS) * (100 / SNAKE_SHEET_COLS)}%, -${Math.floor(frame / SNAKE_SHEET_COLS) * (100 / SNAKE_SHEET_ROWS)}%, 0)`,
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function sheetBeastHeight(huge: boolean, compact: boolean): string {
+  if (huge) return compact ? "h-28" : "h-36 sm:h-40"
+  return compact ? "h-20 sm:h-24" : "h-28 sm:h-32"
+}
+
 function Wolf() {
   return (
     <>
@@ -279,23 +383,6 @@ function Wolf() {
       <path d="M124 154 v26" stroke="#3c3834" strokeWidth="8" strokeLinecap="round" />
       <path d="M156 150 v24" stroke="#3c3834" strokeWidth="8" strokeLinecap="round" />
       <circle cx="66" cy="104" r="3" fill="#f0c14a" />
-    </>
-  )
-}
-
-function Bear() {
-  return (
-    <>
-      <ellipse cx="128" cy="132" rx="58" ry="40" fill="#5a3d2e" />
-      <circle cx="78" cy="108" r="30" fill="#6a4a38" />
-      <circle cx="58" cy="84" r="10" fill="#4a3228" />
-      <circle cx="96" cy="82" r="10" fill="#4a3228" />
-      <ellipse cx="62" cy="118" rx="10" ry="7" fill="#3a281f" />
-      <circle cx="68" cy="102" r="3" fill="#1a120e" />
-      <path d="M92 164 v28" stroke="#3a281f" strokeWidth="12" strokeLinecap="round" />
-      <path d="M128 168 v26" stroke="#3a281f" strokeWidth="12" strokeLinecap="round" />
-      <path d="M160 164 v24" stroke="#3a281f" strokeWidth="12" strokeLinecap="round" />
-      <path d="M70 164 v26" stroke="#3a281f" strokeWidth="12" strokeLinecap="round" />
     </>
   )
 }

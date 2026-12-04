@@ -34,6 +34,7 @@ import { dropLuck, pickRarity } from "./rarity.ts"
 import { berserkerPostKillDelayMs, deathPhase, hpWhileDown, reviveReadyAt } from "./berserker.ts"
 import { applyXp, skillCost, totalSkillPurchases, xpFromKill } from "./progress.ts"
 import { ratDeathDoneAt } from "./rat.ts"
+import { snakeDeathDoneAt } from "./snake.ts"
 import { playerCombat } from "./stats.ts"
 import { pickEnemyKind } from "./world.ts"
 import type { EquipSlot, GameState, Item, Rarity, UpgradeId } from "./types.ts"
@@ -57,6 +58,14 @@ export type Action =
   | { type: "reset" }
 
 type Rng = () => number
+
+function usesDeathClip(kind: GameState["enemyKind"]): boolean {
+  return kind === "rat" || kind === "snake"
+}
+
+function enemyDeathDoneAt(kind: GameState["enemyKind"], fatalAt: number): number {
+  return kind === "snake" ? snakeDeathDoneAt(fatalAt) : ratDeathDoneAt(fatalAt)
+}
 
 export function freshState(rng: Rng = Math.random): GameState {
   return {
@@ -256,7 +265,7 @@ function tick(state: GameState, now: number, rng: Rng): GameState {
     return { ...next, lastTickAt: now }
   }
   if (next.enemyFatalAt > 0) {
-    if (now >= ratDeathDoneAt(next.enemyFatalAt)) return finishEnemyKill(next, now, rng)
+    if (now >= enemyDeathDoneAt(next.enemyKind, next.enemyFatalAt)) return finishEnemyKill(next, now, rng)
     return { ...next, lastTickAt: now }
   }
   if (
@@ -319,7 +328,7 @@ function strike(state: GameState, now: number, rng: Rng): GameState {
     floats: [...state.floats, { id: nextSerial, amount, crit, onto: "enemy" as const }].slice(-6),
   }
   if (struck.enemyHp > 0) return struck
-  if (state.enemyKind === "rat") {
+  if (usesDeathClip(state.enemyKind)) {
     return { ...struck, enemyHp: 0, enemyFatalAt: now, nextPlayerHitAt: now + 60_000 }
   }
   return finishEnemyKill(struck, now, rng)
