@@ -24,7 +24,7 @@ import {
   itemScore,
   ZERO_STATS,
 } from "../game/items.ts"
-import { EMPTY_SLOT_ART, SLOT_ART } from "./gearArt.ts"
+import { EMPTY_SLOT_ART, GREY_SLOT_ART, greySlotArt } from "./gearArt.ts"
 import { rarityInkClass, raritySlotClass } from "../game/rarity.ts"
 import { playerCombat } from "../game/stats.ts"
 import type { EquipSlot, Equipped, GameState, GearSlot, Item, Rarity } from "../game/types.ts"
@@ -137,7 +137,11 @@ export function GearPanel({
         <div className="order-1 flex flex-col gap-3">
           <div className="doll-grid mx-auto">
             {DOLL.map((entry) => (
-              <div key={entry.slot} style={{ gridArea: entry.area }}>
+              <div
+                key={entry.slot}
+                className={jewelSlot(entry.slot) ? "doll-jewel-cell" : undefined}
+                style={{ gridArea: entry.area }}
+              >
                 <SlotButton
                   slot={entry.slot}
                   item={state.equipped[entry.slot]}
@@ -153,10 +157,10 @@ export function GearPanel({
               </div>
             ))}
             <div className="pointer-events-none flex items-center justify-center" style={{ gridArea: "ghost" }}>
-              <GhostSpear item={state.equipped.sword} />
+              <GhostSpear />
             </div>
-            <div className="flex items-end justify-center pb-1" style={{ gridArea: "hero" }}>
-              <Berserker pose="idle" compact />
+            <div className="doll-hero" style={{ gridArea: "hero" }}>
+              <Berserker pose="idle" />
             </div>
             <div className="doll-rings" style={{ gridArea: "rings" }}>
               {RING_DOLL.map((slot) => (
@@ -299,6 +303,10 @@ function bagLabel(item: Item, equipped: Equipped): string {
   return item.name
 }
 
+function jewelSlot(slot: EquipSlot): boolean {
+  return slot.startsWith("ring") || slot.startsWith("amulet")
+}
+
 function SlotButton({
   slot,
   item,
@@ -320,7 +328,7 @@ function SlotButton({
       data-testid={`slot-${slot}`}
       onClick={onPick}
       aria-label={item ? `${EQUIP_LABELS[slot]}: ${item.name}` : EQUIP_LABELS[slot]}
-      className={`slot-cell relative ${item ? raritySlotClass(item.rarity) : "slot-empty"} ${highlighted ? "slot-target" : ""} ${selected ? "ring-2 ring-gold" : ""}`}
+      className={`slot-cell relative ${jewelSlot(slot) ? "slot-jewel" : ""} ${item ? raritySlotClass(item.rarity) : "slot-empty"} ${highlighted ? "slot-target" : ""} ${selected ? "ring-2 ring-gold" : ""}`}
     >
       {item ? <ItemGlyph item={item} /> : <EmptyGlyph />}
       {highlighted && upgrade > 0.4 && (
@@ -332,14 +340,10 @@ function SlotButton({
   )
 }
 
-function GhostSpear({ item }: { item: Item | null }) {
+function GhostSpear() {
   return (
-    <div
-      className={`slot-cell slot-ghost ${item ? raritySlotClass(item.rarity) : "slot-empty"}`}
-      aria-hidden
-      data-testid="slot-spear-ghost"
-    >
-      <img src={SLOT_ART.sword ?? EMPTY_SLOT_ART} alt="" className="slot-art slot-art-ghost" />
+    <div className="slot-cell slot-ghost slot-empty" aria-hidden data-testid="slot-spear-ghost">
+      <img src={GREY_SLOT_ART.sword ?? EMPTY_SLOT_ART} alt="" className="slot-art slot-art-ghost" />
     </div>
   )
 }
@@ -349,7 +353,7 @@ function EmptyGlyph() {
 }
 
 function ItemGlyph({ item }: { item: Item }) {
-  const art = SLOT_ART[item.slot]
+  const art = greySlotArt(item)
   if (art) {
     return (
       <span className="relative block h-full w-full">
@@ -363,7 +367,7 @@ function ItemGlyph({ item }: { item: Item }) {
   const Icon = SLOT_ICONS[item.slot]
   return (
     <span className="relative flex h-full w-full flex-col items-center justify-center">
-      <img src={EMPTY_SLOT_ART} alt="" className="slot-art absolute inset-0 opacity-70" />
+      <img src={EMPTY_SLOT_ART} alt="" className="slot-art absolute inset-0 opacity-80" />
       <Icon className={`relative z-10 size-5 sm:size-6 ${rarityInkClass(item.rarity)}`} />
       <span className="relative z-10 text-[9px] leading-none text-bone/80">{stageTag(item.tier)}</span>
     </span>
