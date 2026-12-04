@@ -24,7 +24,7 @@ import {
   itemScore,
   ZERO_STATS,
 } from "../game/items.ts"
-import { EMPTY_SLOT_ART, GREY_SLOT_ART, greySlotArt } from "./gearArt.ts"
+import { EMPTY_SLOT_ART, SPEAR_GREY_ART, slotArt } from "./gearArt.ts"
 import { rarityInkClass, raritySlotClass } from "../game/rarity.ts"
 import { playerCombat } from "../game/stats.ts"
 import type { EquipSlot, Equipped, GameState, GearSlot, Item, Rarity } from "../game/types.ts"
@@ -157,7 +157,7 @@ export function GearPanel({
               </div>
             ))}
             <div className="pointer-events-none flex items-center justify-center" style={{ gridArea: "ghost" }}>
-              <GhostSpear />
+              <GhostSpear item={state.equipped.sword} />
             </div>
             <div className="doll-hero" style={{ gridArea: "hero" }}>
               <Berserker pose="idle" />
@@ -340,10 +340,11 @@ function SlotButton({
   )
 }
 
-function GhostSpear() {
+function GhostSpear({ item }: { item: Item | null }) {
+  const art = item ? slotArt(item) ?? SPEAR_GREY_ART : SPEAR_GREY_ART
   return (
     <div className="slot-cell slot-ghost slot-empty" aria-hidden data-testid="slot-spear-ghost">
-      <img src={GREY_SLOT_ART.sword ?? EMPTY_SLOT_ART} alt="" className="slot-art slot-art-ghost" />
+      <img src={art} alt="" className="slot-art slot-art-ghost" />
     </div>
   )
 }
@@ -353,7 +354,7 @@ function EmptyGlyph() {
 }
 
 function ItemGlyph({ item }: { item: Item }) {
-  const art = greySlotArt(item)
+  const art = slotArt(item)
   if (art) {
     return (
       <span className="relative block h-full w-full">
