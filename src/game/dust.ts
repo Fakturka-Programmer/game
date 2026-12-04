@@ -65,11 +65,12 @@ export function craftCost(rarity: Rarity, tier: number): number {
   return CRAFT_MULT * salvageDust({ rarity, tier })
 }
 
-export function bagSalvageDust(items: Pick<Item, "rarity" | "tier">[]): number {
-  return items.reduce((sum, item) => sum + salvageDust(item), 0)
+export function bagSalvageDust(items: Pick<Item, "rarity" | "tier" | "locked">[]): number {
+  return items.reduce((sum, item) => (item.locked ? sum : sum + salvageDust(item)), 0)
 }
 
 export function shouldAutoSalvage(item: Item, equipped: Equipped, filter: LootFilter): boolean {
+  if (item.locked) return false
   const verdict = compareVerdict(compareToEquipped(item, equipped).score)
   if (verdict === "up") return false
   if (filter.salvageRarities[item.rarity]) return true

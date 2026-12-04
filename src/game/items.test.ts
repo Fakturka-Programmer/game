@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { itemCompareLines, itemCompareView, wornSlotLabel } from "./content.ts"
 import {
+  bagGroupOf,
   bagHasUpgrade,
   bestLoadout,
   compareToEquipped,
@@ -246,6 +247,13 @@ describe("ring kinds", () => {
     }
     expect(targetSlot(fury, equipped)).toBe("ring1")
     expect(targetSlot(fury, equipped, "ring3")).toBe("ring3")
+  })
+
+  it("groups bag slots into armor, jewelry, and weapon", () => {
+    expect(bagGroupOf("armor")).toBe("armor")
+    expect(bagGroupOf("ring")).toBe("jewelry")
+    expect(bagGroupOf("amulet")).toBe("jewelry")
+    expect(bagGroupOf("sword")).toBe("weapon")
   })
 
   it("rolls ward rings for health and regen", () => {

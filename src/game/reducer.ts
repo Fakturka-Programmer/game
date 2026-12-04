@@ -60,6 +60,7 @@ export type Action =
   | { type: "unequip"; slot: EquipSlot }
   | { type: "salvage"; id: number }
   | { type: "salvage-all" }
+  | { type: "toggle-lock"; id: number }
   | { type: "toggle-filter-rarity"; rarity: Rarity }
   | { type: "toggle-filter-worse" }
   | { type: "craft"; rarity: Rarity; tier: number; now: number }
@@ -140,6 +141,8 @@ export function reduce(state: GameState, action: Action, rng: Rng = Math.random)
       return salvageOne(state, action.id)
     case "salvage-all":
       return salvageAll(state)
+    case "toggle-lock":
+      return toggleLock(state, action.id)
     case "toggle-filter-rarity":
       return {
         ...state,
@@ -461,7 +464,7 @@ function collectDrops(state: GameState, now: number, rng: Rng): Pick<
 
 function salvageOne(state: GameState, id: number): GameState {
   const item = state.inventory.find((entry) => entry.id === id)
-  if (!item) return state
+  if (!item || item.locked) return state
   return {
     ...state,
     inventory: state.inventory.filter((entry) => entry.id !== id),
@@ -471,15 +474,25 @@ function salvageOne(state: GameState, id: number): GameState {
 }
 
 function salvageAll(state: GameState): GameState {
-  if (state.inventory.length === 0) return state
-  const count = state.inventory.length
-  const gained = bagSalvageDust(state.inventory)
+  const dump = state.inventory.filter((item) => !item.locked)
+  if (dump.length === 0) return state
+  const kept = state.inventory.filter((item) => item.locked)
+  const gained = bagSalvageDust(dump)
   return {
     ...state,
-    inventory: [],
+    inventory: kept,
     dust: state.dust + gained,
-    notice: `Распылено ${count} ${ru(count, "вещь", "вещи", "вещей")} · +${gained} пыли`,
+    notice: `Распылено ${dump.length} ${ru(dump.length, "вещь", "вещи", "вещей")} · +${gained} пыли`,
   }
+}
+
+function toggleLock(state: GameState, id: number): GameState {
+  const index = state.inventory.findIndex((item) => item.id === id)
+  if (index < 0) return state
+  const inventory = state.inventory.map((item) =>
+    item.id === id ? { ...item, locked: !item.locked } : item,
+  )
+  return { ...state, inventory }
 }
 
 function craftItem(state: GameState, rarity: Rarity, tier: number, now: number, rng: Rng): GameState {

@@ -322,6 +322,7 @@ function asItem(value: unknown, convertFlatRegen = false): Item | null {
     dropFind: Math.max(0, asFinite(data.dropFind) ?? 0),
     dustFind: Math.max(0, asFinite(data.dustFind) ?? 0),
     ringKind: slot === "ring" ? asRingKind(data.ringKind, data) : undefined,
+    locked: data.locked === true,
   }
 }
 

@@ -712,6 +712,19 @@ describe("loot filter and dust", () => {
     expect(next.dust).toBe(15)
   })
 
+  it("keeps locked bag items when salvaging the bag", () => {
+    const sword = meanItem(1, "sword", 1, "grey")
+    const armor = meanItem(2, "armor", 2, "grey")
+    const start = { ...freshState(), inventory: [sword, armor] }
+    const locked = reduce(start, { type: "toggle-lock", id: 1 }, calm)
+    expect(locked.inventory[0]?.locked).toBe(true)
+    const next = reduce(locked, { type: "salvage-all" }, calm)
+    expect(next.inventory.map((item) => item.id)).toEqual([1])
+    expect(next.dust).toBe(10)
+    const skipOne = reduce(locked, { type: "salvage", id: 1 }, calm)
+    expect(skipOne.inventory.map((item) => item.id)).toEqual([1, 2])
+  })
+
   it("crafts a random grey 1-1 from 30 dust", () => {
     const start = { ...freshState(), dust: 30 }
     const next = reduce(start, { type: "craft", rarity: "grey", tier: 1, now: 50 }, greedy)

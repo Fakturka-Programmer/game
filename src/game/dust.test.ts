@@ -56,6 +56,7 @@ describe("loot filter", () => {
     expect(shouldAutoSalvage(junkGrey, equipped, filter)).toBe(true)
     expect(shouldAutoSalvage(betterGrey, equipped, filter)).toBe(false)
     expect(shouldAutoSalvage(green, equipped, filter)).toBe(false)
+    expect(shouldAutoSalvage({ ...junkGrey, locked: true }, equipped, filter)).toBe(false)
   })
 
   it("keeps a grey fill for an empty slot even when greys are marked", () => {

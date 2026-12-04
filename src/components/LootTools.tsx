@@ -25,7 +25,8 @@ export function LootTools({
   const tier = Math.max(1, Math.min(state.clearedFloor, craftTier))
   const rarity = canCraftRarity(craftRarity, tier) ? craftRarity : "grey"
   const cost = craftCost(rarity, tier)
-  const bagDust = bagSalvageDust(state.inventory)
+  const unlocked = state.inventory.filter((item) => !item.locked)
+  const bagDust = bagSalvageDust(unlocked)
   const canCraft = state.dust >= cost
 
   return (
@@ -35,7 +36,7 @@ export function LootTools({
         {confirmAll ? (
           <div className="mt-2 flex items-center justify-between gap-2">
             <p className="text-[11px] text-muted-foreground">
-              {state.inventory.length} шт. → {formatGold(bagDust)} пыли
+              {unlocked.length} шт. → {formatGold(bagDust)} пыли
             </p>
             <div className="flex shrink-0 gap-1">
               <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmAll(false)}>
@@ -61,7 +62,7 @@ export function LootTools({
             size="sm"
             variant="outline"
             data-testid="salvage-all"
-            disabled={state.inventory.length === 0}
+            disabled={unlocked.length === 0}
             onClick={() => setConfirmAll(true)}
             className="mt-2 h-8 w-full bg-black/40 font-display"
           >

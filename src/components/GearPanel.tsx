@@ -7,6 +7,7 @@ import {
   Hand,
   HardHat,
   Layers,
+  Lock,
   Mountain,
   Shield,
   Shirt,
@@ -17,6 +18,8 @@ import {
 import { Button } from "@/components/ui/button"
 import { formatDecimal, itemSubtitle, stageTag } from "../game/content.ts"
 import {
+  BAG_GROUPS,
+  bagGroupOf,
   bagHasUpgrade,
   canWearIn,
   compareToEquipped,
@@ -77,6 +80,7 @@ export function GearPanel({
   onUnequip,
   onSalvage,
   onSalvageAll,
+  onToggleLock,
   onToggleFilterRarity,
   onToggleFilterWorse,
   onCraft,
@@ -88,6 +92,7 @@ export function GearPanel({
   onUnequip: (slot: EquipSlot) => void
   onSalvage: (id: number) => void
   onSalvageAll: () => void
+  onToggleLock: (id: number) => void
   onToggleFilterRarity: (rarity: Rarity) => void
   onToggleFilterWorse: () => void
   onCraft: (rarity: Rarity, tier: number) => void
@@ -95,6 +100,12 @@ export function GearPanel({
   const [picked, setPicked] = useState<{ item: Item; from: "bag" | EquipSlot } | null>(null)
   const [tip, setTip] = useState<HoverTip | null>(null)
   const combat = playerCombat(state)
+  const livePicked =
+    picked?.from === "bag"
+      ? (state.inventory.find((item) => item.id === picked.item.id) ?? null)
+      : picked?.from
+        ? state.equipped[picked.from]
+        : null
 
   const slotTargeted = (slot: EquipSlot) =>
     picked?.from === "bag" ? canWearIn(picked.item, slot) : picked?.from === slot
@@ -206,21 +217,22 @@ export function GearPanel({
         </div>
 
         <div className="order-2 flex flex-col gap-3">
-          {picked && (
+          {livePicked && picked && (
             <ItemCard
-              item={picked.item}
+              item={livePicked}
               equipped={state.equipped}
               worn={picked.from !== "bag"}
               actionLabel={picked.from === "bag" ? "Надеть" : "Снять"}
               onAction={() => {
-                if (picked.from === "bag") onEquip(picked.item.id)
+                if (picked.from === "bag") onEquip(livePicked.id)
                 else onUnequip(picked.from)
                 setPicked(null)
               }}
+              onLock={picked.from === "bag" ? () => onToggleLock(livePicked.id) : undefined}
               onSalvage={
-                picked.from === "bag"
+                picked.from === "bag" && !livePicked.locked
                   ? () => {
-                      onSalvage(picked.item.id)
+                      onSalvage(livePicked.id)
                       setPicked(null)
                     }
                   : undefined
@@ -253,28 +265,52 @@ export function GearPanel({
                 Пока пусто. Бей зверей на этапе — с них падает снаряжение этого яруса.
               </p>
             ) : (
-              <div className="grid grid-cols-5 gap-2 sm:grid-cols-6">
-                {state.inventory.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    data-testid={`bag-${item.id}`}
-                    onClick={() =>
-                      setPicked((current) =>
-                        current?.from === "bag" && current.item.id === item.id
-                          ? null
-                          : { item, from: "bag" },
-                      )
-                    }
-                    onMouseEnter={(event) => showTip(item, event.currentTarget)}
-                    onMouseLeave={() => setTip(null)}
-                    className={`slot-cell relative ${raritySlotClass(item.rarity)} ${picked?.from === "bag" && picked.item.id === item.id ? "ring-2 ring-gold" : ""}`}
-                    aria-label={bagLabel(item, state.equipped)}
-                  >
-                    <ItemGlyph item={item} />
-                    <CompareBadge item={item} equipped={state.equipped} />
-                  </button>
-                ))}
+              <div className="flex flex-col gap-3">
+                {BAG_GROUPS.map((group) => {
+                  const items = state.inventory.filter((item) => bagGroupOf(item.slot) === group.id)
+                  if (items.length === 0) return null
+                  return (
+                    <div key={group.id}>
+                      <p className="mb-1 text-[10px] uppercase tracking-wide text-muted-foreground">
+                        {group.label}
+                      </p>
+                      <div className="grid grid-cols-5 gap-2 sm:grid-cols-6">
+                        {items.map((item) => (
+                          <div key={item.id} className="relative">
+                            <button
+                              type="button"
+                              data-testid={`bag-${item.id}`}
+                              onClick={() =>
+                                setPicked((current) =>
+                                  current?.from === "bag" && current.item.id === item.id
+                                    ? null
+                                    : { item, from: "bag" },
+                                )
+                              }
+                              onMouseEnter={(event) => showTip(item, event.currentTarget)}
+                              onMouseLeave={() => setTip(null)}
+                              className={`slot-cell relative ${raritySlotClass(item.rarity)} ${picked?.from === "bag" && picked.item.id === item.id ? "ring-2 ring-gold" : ""}`}
+                              aria-label={bagLabel(item, state.equipped)}
+                            >
+                              <ItemGlyph item={item} />
+                              <CompareBadge item={item} equipped={state.equipped} />
+                            </button>
+                            <button
+                              type="button"
+                              data-testid={`lock-${item.id}`}
+                              aria-pressed={Boolean(item.locked)}
+                              aria-label={item.locked ? "Снять замок" : "Закрыть замок"}
+                              onClick={() => onToggleLock(item.id)}
+                              className={`absolute left-0.5 top-0.5 z-10 rounded p-0.5 ${item.locked ? "bg-gold/90 text-black" : "bg-black/55 text-bone/70"}`}
+                            >
+                              <Lock className="size-2.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
             )}
           </div>
@@ -393,6 +429,7 @@ function ItemCard({
   worn,
   actionLabel,
   onAction,
+  onLock,
   onSalvage,
   onClear,
 }: {
@@ -401,6 +438,7 @@ function ItemCard({
   worn?: boolean
   actionLabel: string
   onAction: () => void
+  onLock?: () => void
   onSalvage?: () => void
   onClear: () => void
 }) {
@@ -411,9 +449,24 @@ function ItemCard({
           <p className={`font-display text-sm ${rarityInkClass(item.rarity)}`}>{item.name}</p>
           <p className="text-xs text-muted-foreground">{itemSubtitle(item)}</p>
         </div>
-        <Button type="button" variant="ghost" size="icon" onClick={onClear} aria-label="Сбросить выбор">
-          <X className="size-4" />
-        </Button>
+        <div className="flex shrink-0">
+          {onLock && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              data-testid="lock-picked"
+              aria-pressed={Boolean(item.locked)}
+              aria-label={item.locked ? "Снять замок" : "Закрыть замок"}
+              onClick={onLock}
+            >
+              <Lock className={`size-4 ${item.locked ? "text-gold" : ""}`} />
+            </Button>
+          )}
+          <Button type="button" variant="ghost" size="icon" onClick={onClear} aria-label="Сбросить выбор">
+            <X className="size-4" />
+          </Button>
+        </div>
       </div>
       <div className="mt-2">
         <ItemCompare item={item} equipped={equipped} worn={worn} />

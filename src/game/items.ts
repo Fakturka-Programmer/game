@@ -39,6 +39,20 @@ export const EQUIP_SLOTS: EquipSlot[] = [
   ...AMULET_EQUIP,
 ]
 
+export type BagGroup = "armor" | "jewelry" | "weapon"
+
+export const BAG_GROUPS: { id: BagGroup; label: string }[] = [
+  { id: "armor", label: "Доспехи" },
+  { id: "jewelry", label: "Бижутерия" },
+  { id: "weapon", label: "Оружие" },
+]
+
+export function bagGroupOf(slot: GearSlot): BagGroup {
+  if (slot === "sword") return "weapon"
+  if (slot === "ring" || slot === "amulet") return "jewelry"
+  return "armor"
+}
+
 export const SLOT_LABELS: Record<GearSlot, string> = {
   sword: "Копьё",
   helmet: "Шлем",

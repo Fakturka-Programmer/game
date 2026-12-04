@@ -49,6 +49,7 @@ export function useGame() {
     unequip: (slot: EquipSlot) => dispatch({ type: "unequip", slot }),
     salvage: (id: number) => dispatch({ type: "salvage", id }),
     salvageAll: () => dispatch({ type: "salvage-all" }),
+    toggleLock: (id: number) => dispatch({ type: "toggle-lock", id }),
     toggleFilterRarity: (rarity: Rarity) => dispatch({ type: "toggle-filter-rarity", rarity }),
     toggleFilterWorse: () => dispatch({ type: "toggle-filter-worse" }),
     craft: (rarity: Rarity, tier: number) => dispatch({ type: "craft", rarity, tier, now: Date.now() }),
