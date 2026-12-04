@@ -256,6 +256,36 @@ describe("ring kinds", () => {
     expect(bagGroupOf("sword")).toBe("weapon")
   })
 
+  it("mixes amulet kinds the same way as rings", () => {
+    const wards = [1, 2].map((id) => meanItem(id, "amulet", 1, "grey", "ward"))
+    const fury = meanItem(3, "amulet", 4, "grey", "fury")
+    const equipped = { ...emptyEquipped(), amulet1: wards[0], amulet2: wards[1] }
+    const next = bestLoadout(equipped, [fury])
+    const kinds = [next.equipped.amulet1, next.equipped.amulet2].map((item) => item?.ringKind)
+    expect(kinds.filter((kind) => kind === "fury")).toHaveLength(1)
+    expect(kinds.filter((kind) => kind === "ward")).toHaveLength(1)
+    expect(next.inventory).toHaveLength(1)
+    expect(next.inventory[0]?.ringKind).toBe("ward")
+  })
+
+  it("puts a bag amulet into the clicked slot", () => {
+    const wards = [1, 2].map((id) => ({
+      ...meanItem(id, "amulet", 1, "grey", "ward"),
+      hp: id,
+    }))
+    const fury = meanItem(3, "amulet", 1, "grey", "fury")
+    const equipped = { ...emptyEquipped(), amulet1: wards[0], amulet2: wards[1] }
+    expect(targetSlot(fury, equipped)).toBe("amulet1")
+    expect(targetSlot(fury, equipped, "amulet2")).toBe("amulet2")
+  })
+
+  it("rolls fortune amulets like fortune rings", () => {
+    const amulet = meanItem(1, "amulet", 1, "grey", "fortune")
+    expect(amulet.ringKind).toBe("fortune")
+    expect(amulet.goldFind).toBeCloseTo(RING_BASE.fortune.goldFind ?? 0, 2)
+    expect(amulet.attack).toBe(0)
+  })
+
   it("rolls ward rings for health and regen", () => {
     const ring = meanItem(1, "ring", 1, "grey", "ward")
     expect(ring.ringKind).toBe("ward")
