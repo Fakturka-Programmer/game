@@ -80,6 +80,7 @@ export type Item = ItemStats & {
   rarity: Rarity
   name: string
   ringKind?: RingKind
+  locked?: boolean
 }
 
 export type Equipped = Record<EquipSlot, Item | null>

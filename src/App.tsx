@@ -23,6 +23,7 @@ export default function App() {
     unequip,
     salvage,
     salvageAll,
+    toggleLock,
     toggleFilterRarity,
     toggleFilterWorse,
     craft,
@@ -81,6 +82,7 @@ export default function App() {
           onUnequip={unequip}
           onSalvage={salvage}
           onSalvageAll={salvageAll}
+          onToggleLock={toggleLock}
           onToggleFilterRarity={toggleFilterRarity}
           onToggleFilterWorse={toggleFilterWorse}
           onCraft={craft}
