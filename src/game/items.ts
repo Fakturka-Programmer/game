@@ -184,6 +184,21 @@ const NAMES: Record<GearSlot, { forest: string[]; desert: string[] }> = {
   },
 }
 
+const AMULET_NAMES: Record<RingKind, { forest: string[]; desert: string[] }> = {
+  fortune: {
+    forest: ["Амулет добычи", "Тотем трофея", "Клык удачи", "Сердце каравана"],
+    desert: ["Амулет бархана", "Тотем миража", "Жало удачи", "Око каравана"],
+  },
+  fury: {
+    forest: ["Амулет сечи", "Тотем клыка", "Клык ярости", "Сердце удара"],
+    desert: ["Амулет жала", "Тотем скорпиона", "Жало бури", "Око ящера"],
+  },
+  ward: {
+    forest: ["Амулет жилы", "Тотем мха", "Клык корня", "Сердце кости"],
+    desert: ["Амулет панциря", "Тотем дюны", "Жало тени", "Око шкуры"],
+  },
+}
+
 const RING_NAMES: Record<RingKind, { forest: string[]; desert: string[] }> = {
   fortune: {
     forest: ["Кольцо добычи", "Перстень каравана", "Обойма трофея", "Кольцо удачи"],
@@ -336,6 +351,14 @@ export function pickRingKind(rng: Rng): RingKind {
   return RING_KINDS[index]
 }
 
+function isJewelry(slot: GearSlot): boolean {
+  return slot === "ring" || slot === "amulet"
+}
+
+function jewelryNames(slot: GearSlot, kind: RingKind) {
+  return slot === "amulet" ? AMULET_NAMES[kind] : RING_NAMES[kind]
+}
+
 export function createItem(
   id: number,
   slot: GearSlot,
@@ -346,10 +369,10 @@ export function createItem(
 ): Item {
   const safeTier = Math.max(1, Math.floor(tier))
   const factor = TIER_GROWTH ** (safeTier - 1) * RARITY_MULT[rarity]
-  const kind = slot === "ring" ? (ringKind ?? pickRingKind(rng)) : undefined
+  const kind = isJewelry(slot) ? (ringKind ?? pickRingKind(rng)) : undefined
   const base = kind ? RING_BASE[kind] : SLOT_BASE[slot]
   const biome = biomeOf(safeTier)
-  const pool = kind ? RING_NAMES[kind][biome] : NAMES[slot][biome]
+  const pool = kind ? jewelryNames(slot, kind)[biome] : NAMES[slot][biome]
   const name = pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))]
   return {
     id,
@@ -379,7 +402,7 @@ export function meanItem(
   rarity: Rarity = "grey",
   ringKind: RingKind = "ward",
 ): Item {
-  return createItem(id, slot, tier, rarity, () => 0.5, slot === "ring" ? ringKind : undefined)
+  return createItem(id, slot, tier, rarity, () => 0.5, isJewelry(slot) ? ringKind : undefined)
 }
 
 export function coreSet(tier: number, rarity: Rarity = "grey"): Equipped {
@@ -436,24 +459,24 @@ export function targetSlot(item: Item, equipped: Equipped, preferred?: EquipSlot
 }
 
 function pickJewelrySlot(item: Item, equipped: Equipped, slots: EquipSlot[]): EquipSlot {
-  if (item.slot === "ring") {
-    const kind = item.ringKind ?? "ward"
-    const same = slots.filter((slot) => equipped[slot]?.ringKind === kind)
-    if (same.length > 0) return weakerOf(equipped, same)
-  }
+  const kind = item.ringKind ?? "ward"
+  const same = slots.filter((slot) => equipped[slot]?.ringKind === kind)
+  if (same.length > 0) return weakerOf(equipped, same)
   return slots.find((slot) => !equipped[slot]) ?? weakerOf(equipped, slots)
 }
 
-function fillRingSlots(
+function fillJewelrySlots(
   next: Equipped,
   equipped: Equipped,
   inventory: Item[],
+  gear: GearSlot,
+  slots: EquipSlot[],
   wornIds: Set<number>,
   used: Set<number>,
 ) {
   const pool = [
-    ...RING_EQUIP.map((slot) => equipped[slot]),
-    ...inventory.filter((item) => item.slot === "ring"),
+    ...slots.map((slot) => equipped[slot]),
+    ...inventory.filter((item) => item.slot === gear),
   ].filter((item): item is Item => item !== null)
   const unique = pool.filter((item, index, list) => list.findIndex((entry) => entry.id === item.id) === index)
   const chosen: Item[] = []
@@ -472,10 +495,10 @@ function fillRingSlots(
       return 0
     })
   for (const item of rest) {
-    if (chosen.length >= RING_EQUIP.length) break
+    if (chosen.length >= slots.length) break
     chosen.push(item)
   }
-  assignShared(next, equipped, RING_EQUIP, chosen.slice(0, RING_EQUIP.length), used)
+  assignShared(next, equipped, slots, chosen.slice(0, slots.length), used)
 }
 
 function assignShared(
@@ -497,31 +520,6 @@ function assignShared(
   for (const slot of slots) {
     if (next[slot]) used.add(next[slot]!.id)
   }
-}
-
-function fillSharedSlots(
-  next: Equipped,
-  equipped: Equipped,
-  inventory: Item[],
-  gear: GearSlot,
-  slots: EquipSlot[],
-  wornIds: Set<number>,
-  used: Set<number>,
-) {
-  const pool = [
-    ...slots.map((slot) => equipped[slot]),
-    ...inventory.filter((item) => item.slot === gear),
-  ].filter((item): item is Item => item !== null)
-  pool.sort((a, b) => {
-    const winner = betterItem(a, b, wornIds)
-    if (winner === a) return -1
-    if (winner === b) return 1
-    return 0
-  })
-  const top = pool
-    .filter((item, index, list) => list.findIndex((entry) => entry.id === item.id) === index)
-    .slice(0, slots.length)
-  assignShared(next, equipped, slots, top, used)
 }
 
 function betterItem(a: Item | null, b: Item | null, wornIds: Set<number>): Item | null {
@@ -561,8 +559,8 @@ export function bestLoadout(
     }
   }
 
-  fillRingSlots(next, equipped, inventory, wornIds, used)
-  fillSharedSlots(next, equipped, inventory, "amulet", AMULET_EQUIP, wornIds, used)
+  fillJewelrySlots(next, equipped, inventory, "ring", RING_EQUIP, wornIds, used)
+  fillJewelrySlots(next, equipped, inventory, "amulet", AMULET_EQUIP, wornIds, used)
 
   const leftover = [
     ...inventory.filter((item) => !used.has(item.id)),

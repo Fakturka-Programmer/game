@@ -13,6 +13,12 @@ import ringFuryGrey from "../assets/gear/ring-fury-grey.png"
 import ringFuryGreen from "../assets/gear/ring-fury-green.png"
 import ringWardGrey from "../assets/gear/ring-ward-grey.png"
 import ringWardGreen from "../assets/gear/ring-ward-green.png"
+import amuletFortuneGrey from "../assets/gear/amulet-fortune-grey.png"
+import amuletFortuneGreen from "../assets/gear/amulet-fortune-green.png"
+import amuletFuryGrey from "../assets/gear/amulet-fury-grey.png"
+import amuletFuryGreen from "../assets/gear/amulet-fury-green.png"
+import amuletWardGrey from "../assets/gear/amulet-ward-grey.png"
+import amuletWardGreen from "../assets/gear/amulet-ward-green.png"
 import type { Item, Rarity, RingKind } from "../game/types.ts"
 
 export const EMPTY_SLOT_ART = emptyFrame
@@ -31,10 +37,20 @@ const RING_ART: Record<RingKind, Partial<Record<Rarity, string>>> = {
   ward: { grey: ringWardGrey, green: ringWardGreen },
 }
 
+const AMULET_ART: Record<RingKind, Partial<Record<Rarity, string>>> = {
+  fortune: { grey: amuletFortuneGrey, green: amuletFortuneGreen },
+  fury: { grey: amuletFuryGrey, green: amuletFuryGreen },
+  ward: { grey: amuletWardGrey, green: amuletWardGreen },
+}
+
 export function slotArt(item: Item): string | undefined {
   if (item.slot === "ring") {
     const kind = item.ringKind ?? "ward"
     return RING_ART[kind][item.rarity]
+  }
+  if (item.slot === "amulet") {
+    const kind = item.ringKind ?? "ward"
+    return AMULET_ART[kind][item.rarity]
   }
   return SLOT_ART[item.slot]?.[item.rarity]
 }

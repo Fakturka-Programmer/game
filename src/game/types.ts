@@ -57,7 +57,7 @@ export type EquipSlot =
 
 export type Rarity = "grey" | "green" | "blue" | "purple" | "yellow" | "red"
 
-/** fortune = gold/drops/dust, fury = attack/speed, ward = hp/regen/armor */
+/** fortune = gold/drops/dust, fury = attack/speed, ward = hp/regen. Rings and amulets. */
 export type RingKind = "fortune" | "fury" | "ward"
 
 export type ItemStats = {
