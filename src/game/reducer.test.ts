@@ -568,21 +568,27 @@ describe("gear", () => {
 
   it("fills ring slots in order then swaps the weaker one", () => {
     let state = freshState()
-    state = {
-      ...state,
-      itemSerial: 4,
-      inventory: [
-        { id: 1, slot: "ring", tier: 1, rarity: "grey", name: "Кольцо кости", attack: 0, hp: 2, armor: 0, attackSpeed: 0, critChance: 0.01, critDamage: 0 },
-        { id: 2, slot: "ring", tier: 1, rarity: "green", name: "Перстень вожака", attack: 0, hp: 4, armor: 0, attackSpeed: 0, critChance: 0.02, critDamage: 0.05 },
-        { id: 3, slot: "ring", tier: 1, rarity: "blue", name: "Обойма клыка", attack: 0, hp: 8, armor: 0, attackSpeed: 0, critChance: 0.03, critDamage: 0.1 },
-      ],
-    }
-    state = reduce(state, { type: "equip", id: 1 }, calm)
-    state = reduce(state, { type: "equip", id: 2 }, calm)
+    const rings = [1, 2, 3, 4, 5].map((id) => ({
+      id,
+      slot: "ring" as const,
+      tier: 1,
+      rarity: "grey" as const,
+      name: `Кольцо ${id}`,
+      attack: 0,
+      hp: id * 2,
+      armor: 0,
+      attackSpeed: 0,
+      critChance: 0,
+      critDamage: 0,
+    }))
+    state = { ...state, itemSerial: 6, inventory: rings }
+    for (const id of [1, 2, 3, 4]) state = reduce(state, { type: "equip", id }, calm)
     expect(state.equipped.ring1?.id).toBe(1)
     expect(state.equipped.ring2?.id).toBe(2)
-    state = reduce(state, { type: "equip", id: 3 }, calm)
-    expect(state.equipped.ring1?.id).toBe(3)
+    expect(state.equipped.ring3?.id).toBe(3)
+    expect(state.equipped.ring4?.id).toBe(4)
+    state = reduce(state, { type: "equip", id: 5 }, calm)
+    expect(state.equipped.ring1?.id).toBe(5)
     expect(state.equipped.ring2?.id).toBe(2)
     expect(state.inventory.some((item) => item.id === 1)).toBe(true)
   })
@@ -591,7 +597,20 @@ describe("gear", () => {
     const dropped = killCurrent(freshState(), 0, greedy).state
     const item = dropped.inventory[0]
     const worn = reduce(dropped, { type: "equip", id: item.id }, calm)
-    const off = reduce(worn, { type: "unequip", slot: worn.equipped.sword ? "sword" : item.slot === "ring" ? "ring1" : item.slot }, calm)
+    const off = reduce(
+      worn,
+      {
+        type: "unequip",
+        slot: worn.equipped.sword
+          ? "sword"
+          : item.slot === "ring"
+            ? "ring1"
+            : item.slot === "amulet"
+              ? "amulet1"
+              : item.slot,
+      },
+      calm,
+    )
     expect(off.inventory.some((entry) => entry.id === item.id)).toBe(true)
   })
 

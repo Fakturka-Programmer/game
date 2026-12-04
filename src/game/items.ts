@@ -11,6 +11,7 @@ import { biomeOf } from "./world.ts"
 
 export const GEAR_SLOTS: GearSlot[] = [
   "sword",
+  "helmet",
   "armor",
   "chainmail",
   "greaves",
@@ -21,22 +22,26 @@ export const GEAR_SLOTS: GearSlot[] = [
   "amulet",
 ]
 
+export const RING_EQUIP: EquipSlot[] = ["ring1", "ring2", "ring3", "ring4"]
+export const AMULET_EQUIP: EquipSlot[] = ["amulet1", "amulet2"]
+
 export const EQUIP_SLOTS: EquipSlot[] = [
   "sword",
+  "helmet",
   "armor",
   "chainmail",
   "greaves",
   "boots",
   "shoulders",
   "bracers",
-  "ring1",
-  "ring2",
-  "amulet",
+  ...RING_EQUIP,
+  ...AMULET_EQUIP,
 ]
 
 export const SLOT_LABELS: Record<GearSlot, string> = {
-  sword: "Меч",
-  armor: "Броня",
+  sword: "Копьё",
+  helmet: "Шлем",
+  armor: "Нагрудник",
   chainmail: "Кольчуга",
   greaves: "Поножи",
   boots: "Ботинки",
@@ -48,6 +53,7 @@ export const SLOT_LABELS: Record<GearSlot, string> = {
 
 export const EQUIP_LABELS: Record<EquipSlot, string> = {
   sword: SLOT_LABELS.sword,
+  helmet: SLOT_LABELS.helmet,
   armor: SLOT_LABELS.armor,
   chainmail: SLOT_LABELS.chainmail,
   greaves: SLOT_LABELS.greaves,
@@ -56,7 +62,10 @@ export const EQUIP_LABELS: Record<EquipSlot, string> = {
   bracers: SLOT_LABELS.bracers,
   ring1: "Кольцо",
   ring2: "Кольцо",
-  amulet: SLOT_LABELS.amulet,
+  ring3: "Кольцо",
+  ring4: "Кольцо",
+  amulet1: SLOT_LABELS.amulet,
+  amulet2: SLOT_LABELS.amulet,
 }
 
 export { RARITY_LABELS } from "./rarity.ts"
@@ -64,20 +73,25 @@ export { RARITY_LABELS } from "./rarity.ts"
 /** Mean stats of a common tier-1 piece. Full grey 1-1 is the 1-1 boss gate. */
 export const SLOT_BASE: Record<GearSlot, ItemStats> = {
   sword: { attack: 3, hp: 0, armor: 0, attackSpeed: 0.03, critChance: 0, critDamage: 0, healthRegen: 0 },
-  armor: { attack: 0, hp: 10, armor: 1, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0.001 },
-  chainmail: { attack: 0, hp: 7, armor: 1, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0.0006 },
-  greaves: { attack: 0, hp: 6, armor: 0, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0.0005 },
-  boots: { attack: 0, hp: 4, armor: 0, attackSpeed: 0.04, critChance: 0, critDamage: 0, healthRegen: 0 },
-  shoulders: { attack: 0, hp: 4, armor: 1, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0 },
+  helmet: { attack: 0, hp: 4, armor: 1, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0 },
+  armor: { attack: 0, hp: 8, armor: 1, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0.0008 },
+  chainmail: { attack: 0, hp: 6, armor: 1, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0.0005 },
+  greaves: { attack: 0, hp: 5, armor: 0, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0.0004 },
+  boots: { attack: 0, hp: 3, armor: 0, attackSpeed: 0.04, critChance: 0, critDamage: 0, healthRegen: 0 },
+  shoulders: { attack: 0, hp: 3, armor: 1, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0 },
   bracers: { attack: 1, hp: 0, armor: 0, attackSpeed: 0.02, critChance: 0, critDamage: 0, healthRegen: 0 },
-  ring: { attack: 0, hp: 2, armor: 0, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0.0012 },
-  amulet: { attack: 0, hp: 3, armor: 0, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0.0015 },
+  ring: { attack: 0, hp: 1, armor: 0, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0.0006 },
+  amulet: { attack: 0, hp: 2, armor: 0, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0.0008 },
 }
 
 const NAMES: Record<GearSlot, { forest: string[]; desert: string[] }> = {
   sword: {
-    forest: ["Костяной тесак", "Клык вожака", "Ржавый клинок", "Нож охотника"],
-    desert: ["Песчаный ятаган", "Жало скорпиона", "Клинок бархана", "Зуб ящера"],
+    forest: ["Костяное копьё", "Рогатина вожака", "Ржавый наконечник", "Пика охотника"],
+    desert: ["Песчаное копьё", "Жало скорпиона", "Пика бархана", "Зуб ящера"],
+  },
+  helmet: {
+    forest: ["Шлем сечи", "Койф охотника", "Наголовье клыка", "Шишак вожака"],
+    desert: ["Шлем дюны", "Койф караванщика", "Наголовье ящера", "Шишак бархана"],
   },
   armor: {
     forest: ["Кираса из шкур", "Панцирь кабана", "Дубовый нагрудник", "Жилет следопыта"],
@@ -126,6 +140,7 @@ export const ZERO_STATS: ItemStats = {
 export function emptyEquipped(): Equipped {
   return {
     sword: null,
+    helmet: null,
     armor: null,
     chainmail: null,
     greaves: null,
@@ -134,12 +149,16 @@ export function emptyEquipped(): Equipped {
     bracers: null,
     ring1: null,
     ring2: null,
-    amulet: null,
+    ring3: null,
+    ring4: null,
+    amulet1: null,
+    amulet2: null,
   }
 }
 
 export function gearSlotOf(equip: EquipSlot): GearSlot {
-  if (equip === "ring1" || equip === "ring2") return "ring"
+  if (equip === "ring1" || equip === "ring2" || equip === "ring3" || equip === "ring4") return "ring"
+  if (equip === "amulet1" || equip === "amulet2") return "amulet"
   return equip
 }
 
@@ -264,7 +283,17 @@ export function meanItem(id: number, slot: GearSlot, tier: number, rarity: Rarit
 
 export function coreSet(tier: number, rarity: Rarity = "grey"): Equipped {
   const equipped = emptyEquipped()
-  const core: EquipSlot[] = ["sword", "armor", "chainmail", "greaves", "boots", "amulet"]
+  const core: EquipSlot[] = [
+    "sword",
+    "helmet",
+    "armor",
+    "chainmail",
+    "greaves",
+    "boots",
+    "shoulders",
+    "bracers",
+    "amulet1",
+  ]
   core.forEach((slot, index) => {
     equipped[slot] = meanItem(index + 1, gearSlotOf(slot), tier, rarity)
   })
@@ -279,19 +308,65 @@ export function fullSet(tier: number, rarity: Rarity = "grey"): Equipped {
   return equipped
 }
 
-export function weakerRing(equipped: Equipped): "ring1" | "ring2" {
-  const a = equipped.ring1
-  const b = equipped.ring2
-  if (!a) return "ring1"
-  if (!b) return "ring2"
-  return itemScore(a) <= itemScore(b) ? "ring1" : "ring2"
+export function weakerOf(equipped: Equipped, slots: EquipSlot[]): EquipSlot {
+  let worst = slots[0]
+  for (const slot of slots) {
+    const item = equipped[slot]
+    if (!item) return slot
+    const current = equipped[worst]
+    if (!current || itemScore(item) <= itemScore(current)) worst = slot
+  }
+  return worst
+}
+
+export function weakerRing(equipped: Equipped): EquipSlot {
+  return weakerOf(equipped, RING_EQUIP)
 }
 
 export function targetSlot(item: Item, equipped: Equipped): EquipSlot {
-  if (item.slot !== "ring") return item.slot
-  if (!equipped.ring1) return "ring1"
-  if (!equipped.ring2) return "ring2"
-  return weakerRing(equipped)
+  if (item.slot === "ring") {
+    return RING_EQUIP.find((slot) => !equipped[slot]) ?? weakerOf(equipped, RING_EQUIP)
+  }
+  if (item.slot === "amulet") {
+    return AMULET_EQUIP.find((slot) => !equipped[slot]) ?? weakerOf(equipped, AMULET_EQUIP)
+  }
+  return item.slot as EquipSlot
+}
+
+function fillSharedSlots(
+  next: Equipped,
+  equipped: Equipped,
+  inventory: Item[],
+  gear: GearSlot,
+  slots: EquipSlot[],
+  wornIds: Set<number>,
+  used: Set<number>,
+) {
+  const pool = [
+    ...slots.map((slot) => equipped[slot]),
+    ...inventory.filter((item) => item.slot === gear),
+  ].filter((item): item is Item => item !== null)
+  pool.sort((a, b) => {
+    const winner = betterItem(a, b, wornIds)
+    if (winner === a) return -1
+    if (winner === b) return 1
+    return 0
+  })
+  const top = pool
+    .filter((item, index, list) => list.findIndex((entry) => entry.id === item.id) === index)
+    .slice(0, slots.length)
+  for (const item of top) {
+    const home = slots.find((slot) => equipped[slot]?.id === item.id)
+    if (home) next[home] = item
+  }
+  for (const item of top) {
+    if (slots.some((slot) => next[slot]?.id === item.id)) continue
+    const empty = slots.find((slot) => !next[slot])
+    if (empty) next[empty] = item
+  }
+  for (const slot of slots) {
+    if (next[slot]) used.add(next[slot]!.id)
+  }
 }
 
 function betterItem(a: Item | null, b: Item | null, wornIds: Set<number>): Item | null {
@@ -317,8 +392,9 @@ export function bestLoadout(
   const next = emptyEquipped()
   const used = new Set<number>()
 
+  const shared = new Set<EquipSlot>([...RING_EQUIP, ...AMULET_EQUIP])
   for (const slot of EQUIP_SLOTS) {
-    if (slot === "ring1" || slot === "ring2") continue
+    if (shared.has(slot)) continue
     const fromBag = inventory.filter((item) => item.slot === slot)
     const pick = fromBag.reduce<Item | null>(
       (best, item) => betterItem(best, item, wornIds),
@@ -330,31 +406,8 @@ export function bestLoadout(
     }
   }
 
-  const ringPool = [
-    equipped.ring1,
-    equipped.ring2,
-    ...inventory.filter((item) => item.slot === "ring"),
-  ].filter((item): item is Item => item !== null)
-  ringPool.sort((a, b) => {
-    const winner = betterItem(a, b, wornIds)
-    if (winner === a) return -1
-    if (winner === b) return 1
-    return 0
-  })
-  const topRings = ringPool
-    .filter((item, index, list) => list.findIndex((entry) => entry.id === item.id) === index)
-    .slice(0, 2)
-  for (const item of topRings) {
-    if (equipped.ring1?.id === item.id) next.ring1 = item
-    else if (equipped.ring2?.id === item.id) next.ring2 = item
-  }
-  for (const item of topRings) {
-    if (next.ring1?.id === item.id || next.ring2?.id === item.id) continue
-    if (!next.ring1) next.ring1 = item
-    else if (!next.ring2) next.ring2 = item
-  }
-  if (next.ring1) used.add(next.ring1.id)
-  if (next.ring2) used.add(next.ring2.id)
+  fillSharedSlots(next, equipped, inventory, "ring", RING_EQUIP, wornIds, used)
+  fillSharedSlots(next, equipped, inventory, "amulet", AMULET_EQUIP, wornIds, used)
 
   const leftover = [
     ...inventory.filter((item) => !used.has(item.id)),

@@ -47,7 +47,7 @@ export const INVENTORY_CAP = 24
 export const LOOT_TOAST_MS = 3200
 
 /**
- * Trash is the item printer. ~1 piece every 8–9 kills, so a 10-slot grey
+ * Trash is the item printer. ~1 piece every 8–9 kills, so a 14-slot grey
  * set is a long farm, not a five-minute dress-up.
  */
 export const FARM_DROP_CHANCE = 0.12

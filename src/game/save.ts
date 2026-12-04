@@ -267,6 +267,7 @@ function asEquipped(value: unknown, convertFlatRegen = false): Equipped {
   for (const slot of Object.keys(empty) as EquipSlot[]) {
     next[slot] = asItem(data[slot], convertFlatRegen)
   }
+  if (!next.amulet1) next.amulet1 = asItem(data.amulet, convertFlatRegen)
   return next
 }
 

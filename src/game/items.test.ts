@@ -6,7 +6,6 @@ import {
   compareToEquipped,
   compareVerdict,
   emptyEquipped,
-  itemScore,
   ZERO_STATS,
 } from "./items.ts"
 import type { Item } from "./types.ts"
@@ -56,7 +55,7 @@ describe("item compare", () => {
       name: "Клык вожака",
     }
     expect(itemCompareView(sword, emptyEquipped()).worn).toBeNull()
-    expect(wornSlotLabel("sword", null)).toBe("Меч не надет")
+    expect(wornSlotLabel("sword", null)).toBe("Копьё не надето")
   })
 
   it("skips stats that match the worn piece", () => {
@@ -94,7 +93,15 @@ describe("item compare", () => {
       hp: 5,
       critChance: 0.02,
     }
-    const view = itemCompareView(drop, { ...emptyEquipped(), ring1: weak, ring2: strong })
+    const extra = { ...strong, id: 4, hp: 7, name: "Кольцо мха" }
+    const extra2 = { ...strong, id: 5, hp: 6, name: "Обойма клыка" }
+    const view = itemCompareView(drop, {
+      ...emptyEquipped(),
+      ring1: weak,
+      ring2: strong,
+      ring3: extra,
+      ring4: extra2,
+    })
     expect(view.slot).toBe("ring1")
     expect(view.lines.find((line) => line.key === "hp")).toEqual({
       key: "hp",
@@ -129,7 +136,7 @@ describe("best loadout", () => {
     ])
   })
 
-  it("wears the two strongest rings and leaves the rest in the bag", () => {
+  it("wears the four strongest rings and leaves the rest in the bag", () => {
     const weak: Item = {
       id: 1,
       slot: "ring",
@@ -143,17 +150,41 @@ describe("best loadout", () => {
       critChance: 0,
       critDamage: 0,
     }
-    const mid: Item = { ...weak, id: 2, hp: 6, name: "Перстень вожака" }
-    const strong: Item = { ...weak, id: 3, hp: 12, name: "Обойма клыка" }
+    const rings = [2, 4, 6, 8, 12].map((hp, index) => ({
+      ...weak,
+      id: index + 2,
+      hp,
+      name: `Кольцо ${hp}`,
+    }))
     const equipped = { ...emptyEquipped(), ring1: weak }
-    const next = bestLoadout(equipped, [mid, strong])
-    const wornIds = [next.equipped.ring1?.id, next.equipped.ring2?.id].sort()
-    expect(wornIds).toEqual([2, 3])
-    expect(next.inventory.map((item) => item.id)).toEqual([1])
-    expect(itemScore(next.equipped.ring1!) + itemScore(next.equipped.ring2!)).toBeGreaterThan(
-      itemScore(weak) + itemScore(mid),
-    )
-    expect(bagHasUpgrade(equipped, [mid, strong])).toBe(true)
+    const next = bestLoadout(equipped, rings)
+    const wornIds = RING_IDS(next.equipped).sort()
+    expect(wornIds).toEqual([3, 4, 5, 6])
+    expect(next.inventory.map((item) => item.id).sort()).toEqual([1, 2])
+    expect(bagHasUpgrade(equipped, rings)).toBe(true)
     expect(bagHasUpgrade(next.equipped, next.inventory)).toBe(false)
   })
+
+  it("fills both amulet slots from the bag", () => {
+    const weak: Item = {
+      id: 1,
+      slot: "amulet",
+      tier: 1,
+      rarity: "grey",
+      name: "Клык на шнуре",
+      attack: 0,
+      hp: 2,
+      armor: 0,
+      attackSpeed: 0,
+      critChance: 0,
+      critDamage: 0,
+    }
+    const strong = { ...weak, id: 2, hp: 9, name: "Амулет кургана" }
+    const next = bestLoadout(emptyEquipped(), [weak, strong])
+    expect([next.equipped.amulet1?.id, next.equipped.amulet2?.id].sort()).toEqual([1, 2])
+  })
 })
+
+function RING_IDS(equipped: ReturnType<typeof emptyEquipped>) {
+  return [equipped.ring1?.id, equipped.ring2?.id, equipped.ring3?.id, equipped.ring4?.id]
+}

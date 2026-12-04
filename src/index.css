@@ -172,39 +172,74 @@
 
 .doll-grid {
   display: grid;
-  width: min(100%, 28rem);
-  grid-template-columns: repeat(5, minmax(3.25rem, 1fr));
-  grid-template-rows: repeat(4, minmax(3.4rem, 4.6rem));
+  width: min(100%, 22.5rem);
+  grid-template-columns: repeat(5, minmax(3.35rem, 1fr));
   grid-template-areas:
-    "amulet shoulders chainmail bracers sword"
-    "armor hero hero hero boots"
-    "greaves hero hero hero ."
-    "ring1 hero hero hero ring2";
-  gap: 0.5rem;
+    ".        helm      shoulders bracers  ."
+    "amulet1  hero      hero      hero     amulet2"
+    "sword    hero      hero      hero     ghost"
+    "armor    hero      hero      hero     greaves"
+    "chainmail hero     hero      hero     boots"
+    "rings    rings     rings     rings    rings";
+  gap: 0.42rem;
   justify-content: center;
+  align-items: center;
+}
+
+.doll-rings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(3.35rem, 1fr));
+  gap: 0.42rem;
+  width: min(100%, 16.5rem);
+  margin-inline: auto;
 }
 
 @media (min-width: 640px) {
-  .doll-grid {
-    gap: 0.75rem;
+  .doll-grid,
+  .doll-rings {
+    gap: 0.55rem;
   }
 }
 
 .slot-cell {
   display: flex;
-  height: 100%;
+  aspect-ratio: 1;
+  height: auto;
   width: 100%;
-  min-height: 3.4rem;
-  min-width: 3.25rem;
+  min-height: 3.35rem;
+  min-width: 3.35rem;
   align-items: center;
   justify-content: center;
-  border-radius: 0.7rem;
+  overflow: hidden;
+  border-radius: 0.45rem;
+  padding: 0;
   background: rgba(8, 6, 5, 0.72);
   transition: box-shadow 160ms ease, transform 160ms ease;
 }
 
+.slot-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.slot-art-ghost {
+  transform: scaleX(-1);
+  opacity: 0.38;
+  filter: grayscale(0.25) brightness(1.05);
+}
+
+.slot-ghost {
+  pointer-events: none;
+  opacity: 0.92;
+}
+
 .slot-empty {
-  box-shadow: inset 0 0 0 1px rgba(243, 234, 220, 0.14);
+  box-shadow:
+    inset 0 0 0 1px rgba(200, 194, 184, 0.28),
+    0 0 10px rgba(160, 150, 140, 0.22);
 }
 
 .slot-grey {
