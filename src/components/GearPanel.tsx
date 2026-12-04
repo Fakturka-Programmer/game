@@ -9,12 +9,20 @@ import {
   Mountain,
   Shield,
   Shirt,
+  Sparkles,
   Sword,
   X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { formatDecimal, itemSubtitle, stageTag } from "../game/content.ts"
-import { compareToEquipped, compareVerdict, EQUIP_LABELS, itemScore, ZERO_STATS } from "../game/items.ts"
+import {
+  bagHasUpgrade,
+  compareToEquipped,
+  compareVerdict,
+  EQUIP_LABELS,
+  itemScore,
+  ZERO_STATS,
+} from "../game/items.ts"
 import { rarityInkClass, raritySlotClass } from "../game/rarity.ts"
 import { playerCombat } from "../game/stats.ts"
 import type { EquipSlot, Equipped, GameState, GearSlot, Item, Rarity } from "../game/types.ts"
@@ -59,6 +67,7 @@ export function GearPanel({
   state,
   onClose,
   onEquip,
+  onEquipBest,
   onUnequip,
   onSalvage,
   onSalvageAll,
@@ -69,6 +78,7 @@ export function GearPanel({
   state: GameState
   onClose: () => void
   onEquip: (id: number) => void
+  onEquipBest: () => void
   onUnequip: (slot: EquipSlot) => void
   onSalvage: (id: number) => void
   onSalvageAll: () => void
@@ -179,7 +189,24 @@ export function GearPanel({
           )}
 
           <div>
-            <p className="mb-2 font-display text-sm text-bone">Сумка</p>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="font-display text-sm text-bone">Сумка</p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                data-testid="equip-best"
+                disabled={!bagHasUpgrade(state.equipped, state.inventory)}
+                onClick={() => {
+                  onEquipBest()
+                  setPicked(null)
+                }}
+                className="h-8 bg-black/40 font-display"
+              >
+                <Sparkles className="size-3.5" />
+                Надеть лучшее
+              </Button>
+            </div>
             {state.inventory.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 Пока пусто. Бей зверей на этапе — с них падает снаряжение этого яруса.

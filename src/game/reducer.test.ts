@@ -559,6 +559,25 @@ describe("gear", () => {
     const off = reduce(worn, { type: "unequip", slot: worn.equipped.sword ? "sword" : item.slot === "ring" ? "ring1" : item.slot }, calm)
     expect(off.inventory.some((entry) => entry.id === item.id)).toBe(true)
   })
+
+  it("equips every best bag piece in one action", () => {
+    const sword = meanItem(1, "sword", 2, "blue")
+    const armor = meanItem(2, "armor", 2, "green")
+    const weakSword = meanItem(3, "sword", 1, "grey")
+    let state = freshState()
+    state = {
+      ...state,
+      equipped: { ...emptyEquipped(), sword: weakSword },
+      inventory: [sword, armor],
+      itemSerial: 4,
+    }
+    const worn = reduce(state, { type: "equip-best" }, calm)
+    expect(worn.equipped.sword?.id).toBe(1)
+    expect(worn.equipped.armor?.id).toBe(2)
+    expect(worn.inventory.map((item) => item.id)).toEqual([3])
+    expect(playerCombat(worn).attack).toBeGreaterThan(playerCombat(state).attack)
+    expect(reduce(worn, { type: "equip-best" }, calm)).toBe(worn)
+  })
 })
 
 describe("stage travel", () => {

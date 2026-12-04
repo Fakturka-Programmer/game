@@ -293,3 +293,83 @@ export function targetSlot(item: Item, equipped: Equipped): EquipSlot {
   if (!equipped.ring2) return "ring2"
   return weakerRing(equipped)
 }
+
+function betterItem(a: Item | null, b: Item | null, wornIds: Set<number>): Item | null {
+  if (!a) return b
+  if (!b) return a
+  const delta = itemScore(b) - itemScore(a)
+  if (delta > 0.4) return b
+  if (delta < -0.4) return a
+  const aWorn = wornIds.has(a.id)
+  const bWorn = wornIds.has(b.id)
+  if (aWorn !== bWorn) return aWorn ? a : b
+  return a.id <= b.id ? a : b
+}
+
+/** Best piece per slot from bag + what is already worn. Ties keep the worn item. */
+export function bestLoadout(
+  equipped: Equipped,
+  inventory: Item[],
+): { equipped: Equipped; inventory: Item[] } {
+  const wornIds = new Set(
+    EQUIP_SLOTS.flatMap((slot) => (equipped[slot] ? [equipped[slot]!.id] : [])),
+  )
+  const next = emptyEquipped()
+  const used = new Set<number>()
+
+  for (const slot of EQUIP_SLOTS) {
+    if (slot === "ring1" || slot === "ring2") continue
+    const fromBag = inventory.filter((item) => item.slot === slot)
+    const pick = fromBag.reduce<Item | null>(
+      (best, item) => betterItem(best, item, wornIds),
+      equipped[slot],
+    )
+    if (pick) {
+      next[slot] = pick
+      used.add(pick.id)
+    }
+  }
+
+  const ringPool = [
+    equipped.ring1,
+    equipped.ring2,
+    ...inventory.filter((item) => item.slot === "ring"),
+  ].filter((item): item is Item => item !== null)
+  ringPool.sort((a, b) => {
+    const winner = betterItem(a, b, wornIds)
+    if (winner === a) return -1
+    if (winner === b) return 1
+    return 0
+  })
+  const topRings = ringPool
+    .filter((item, index, list) => list.findIndex((entry) => entry.id === item.id) === index)
+    .slice(0, 2)
+  for (const item of topRings) {
+    if (equipped.ring1?.id === item.id) next.ring1 = item
+    else if (equipped.ring2?.id === item.id) next.ring2 = item
+  }
+  for (const item of topRings) {
+    if (next.ring1?.id === item.id || next.ring2?.id === item.id) continue
+    if (!next.ring1) next.ring1 = item
+    else if (!next.ring2) next.ring2 = item
+  }
+  if (next.ring1) used.add(next.ring1.id)
+  if (next.ring2) used.add(next.ring2.id)
+
+  const leftover = [
+    ...inventory.filter((item) => !used.has(item.id)),
+    ...EQUIP_SLOTS.flatMap((slot) => {
+      const worn = equipped[slot]
+      return worn && !used.has(worn.id) ? [worn] : []
+    }),
+  ]
+  return { equipped: next, inventory: leftover }
+}
+
+export function loadoutChanged(before: Equipped, after: Equipped): boolean {
+  return EQUIP_SLOTS.some((slot) => before[slot]?.id !== after[slot]?.id)
+}
+
+export function bagHasUpgrade(equipped: Equipped, inventory: Item[]): boolean {
+  return inventory.some((item) => compareVerdict(compareToEquipped(item, equipped).score) === "up")
+}

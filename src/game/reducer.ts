@@ -24,9 +24,11 @@ import {
   shouldAutoSalvage,
 } from "./dust.ts"
 import {
+  bestLoadout,
   createItem,
   emptyEquipped,
   gearTotals,
+  loadoutChanged,
   pickGearSlot,
   targetSlot,
 } from "./items.ts"
@@ -47,6 +49,7 @@ export type Action =
   | { type: "travel"; floor: number; now: number }
   | { type: "buy"; id: UpgradeId }
   | { type: "equip"; id: number }
+  | { type: "equip-best" }
   | { type: "unequip"; slot: EquipSlot }
   | { type: "salvage"; id: number }
   | { type: "salvage-all" }
@@ -122,6 +125,8 @@ export function reduce(state: GameState, action: Action, rng: Rng = Math.random)
       return buy(state, action.id)
     case "equip":
       return equipItem(state, action.id)
+    case "equip-best":
+      return equipBest(state)
     case "unequip":
       return unequipSlot(state, action.slot)
     case "salvage":
@@ -555,6 +560,12 @@ function equipItem(state: GameState, id: number): GameState {
   if (swapped) inventory.push(swapped)
   const equipped = { ...state.equipped, [slot]: item }
   return applyHpDelta(state, { equipped, inventory })
+}
+
+function equipBest(state: GameState): GameState {
+  const next = bestLoadout(state.equipped, state.inventory)
+  if (!loadoutChanged(state.equipped, next.equipped)) return state
+  return applyHpDelta(state, next)
 }
 
 function unequipSlot(state: GameState, slot: EquipSlot): GameState {
