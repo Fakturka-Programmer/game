@@ -1,6 +1,7 @@
 import {
   UPGRADE_CAPS,
   INVENTORY_CAP,
+  slotEnchantCost,
   LOOT_TOAST_MS,
   dropChance,
   enemyDamage,
@@ -28,6 +29,7 @@ import {
   bestLoadout,
   createItem,
   emptyEquipped,
+  emptySlotEnchants,
   gearTotals,
   loadoutChanged,
   pickGearSlot,
@@ -64,6 +66,7 @@ export type Action =
   | { type: "toggle-filter-rarity"; rarity: Rarity }
   | { type: "toggle-filter-worse" }
   | { type: "craft"; rarity: Rarity; tier: number; now: number }
+  | { type: "enchant-slot"; slot: EquipSlot }
   | { type: "seen-loot" }
   | { type: "dismiss" }
   | { type: "reset" }
@@ -104,6 +107,7 @@ export function freshState(rng: Rng = Math.random): GameState {
     floats: [],
     notice: null,
     equipped: emptyEquipped(),
+    slotEnchants: emptySlotEnchants(),
     inventory: [],
     itemSerial: 1,
     lootToasts: [],
@@ -156,6 +160,8 @@ export function reduce(state: GameState, action: Action, rng: Rng = Math.random)
       }
     case "toggle-filter-worse":
       return { ...state, lootFilter: { ...state.lootFilter, salvageWorse: !state.lootFilter.salvageWorse } }
+    case "enchant-slot":
+      return enchantSlot(state, action.slot)
     case "craft":
       return craftItem(state, action.rarity, action.tier, action.now, rng)
     case "seen-loot":
@@ -351,7 +357,7 @@ function strike(state: GameState, now: number, rng: Rng): GameState {
 
 function finishEnemyKill(state: GameState, now: number, rng: Rng): GameState {
   const drops = collectDrops(state, now, rng)
-  const find = gearTotals(state.equipped)
+  const find = gearTotals(state.equipped, state.slotEnchants)
   const gold = state.gold + goldReward(state.floor, state.fightingBoss, find.goldFind ?? 0)
   const kills = state.kills + 1
   const progress = applyXp(state, xpFromKill(state.floor, state.fightingBoss))
@@ -423,7 +429,7 @@ function collectDrops(state: GameState, now: number, rng: Rng): Pick<
   const toasts: GameState["lootToasts"] = []
   let discarded = false
 
-  const find = gearTotals(state.equipped)
+  const find = gearTotals(state.equipped, state.slotEnchants)
   if (state.fightingBoss) {
     const gained = Math.max(
       1,
@@ -604,10 +610,24 @@ function unequipSlot(state: GameState, slot: EquipSlot): GameState {
   return applyHpDelta(state, { equipped, inventory: [...state.inventory, item] })
 }
 
-function applyHpDelta(state: GameState, patch: Pick<GameState, "equipped" | "inventory">): GameState {
-  const before = gearTotals(state.equipped).hp
-  const after = gearTotals(patch.equipped).hp
-  const maxHp = playerCombat({ ...state, equipped: patch.equipped }).maxHp
+function enchantSlot(state: GameState, slot: EquipSlot): GameState {
+  if (!state.equipped[slot]) return state
+  const level = state.slotEnchants[slot] ?? 0
+  const cost = slotEnchantCost(level)
+  if (cost === null || state.gold < cost) return state
+  const slotEnchants = { ...state.slotEnchants, [slot]: level + 1 }
+  return applyHpDelta(state, { slotEnchants, gold: state.gold - cost })
+}
+
+function applyHpDelta(
+  state: GameState,
+  patch: Partial<Pick<GameState, "equipped" | "inventory" | "slotEnchants" | "gold">>,
+): GameState {
+  const equipped = patch.equipped ?? state.equipped
+  const enchants = patch.slotEnchants ?? state.slotEnchants
+  const before = gearTotals(state.equipped, state.slotEnchants).hp
+  const after = gearTotals(equipped, enchants).hp
+  const maxHp = playerCombat({ ...state, ...patch }).maxHp
   if (state.fatalAt > 0 || state.playerHp <= 0) {
     return { ...state, ...patch, playerHp: 0 }
   }

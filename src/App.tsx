@@ -27,6 +27,7 @@ export default function App() {
     toggleFilterRarity,
     toggleFilterWorse,
     craft,
+    enchantSlot,
     seenLoot,
     dismiss,
     reset,
@@ -86,6 +87,7 @@ export default function App() {
           onToggleFilterRarity={toggleFilterRarity}
           onToggleFilterWorse={toggleFilterWorse}
           onCraft={craft}
+          onEnchantSlot={enchantSlot}
         />
       )}
     </main>

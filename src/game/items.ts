@@ -1,4 +1,4 @@
-import { RARITY_MULT, TIER_GROWTH } from "./balance.ts"
+import { RARITY_MULT, SLOT_ENCHANT_PER_LEVEL, TIER_GROWTH } from "./balance.ts"
 import type {
   EquipSlot,
   Equipped,
@@ -7,6 +7,7 @@ import type {
   ItemStats,
   Rarity,
   RingKind,
+  SlotEnchants,
 } from "./types.ts"
 import { biomeOf } from "./world.ts"
 
@@ -246,6 +247,46 @@ export function emptyEquipped(): Equipped {
   }
 }
 
+export function emptySlotEnchants(): SlotEnchants {
+  return {
+    sword: 0,
+    helmet: 0,
+    armor: 0,
+    chainmail: 0,
+    greaves: 0,
+    boots: 0,
+    shoulders: 0,
+    bracers: 0,
+    ring1: 0,
+    ring2: 0,
+    ring3: 0,
+    ring4: 0,
+    amulet1: 0,
+    amulet2: 0,
+  }
+}
+
+export function slotEnchantFactor(level: number): number {
+  return 1 + SLOT_ENCHANT_PER_LEVEL * Math.max(0, Math.floor(level))
+}
+
+export function applySlotEnchant(stats: ItemStats, level: number): ItemStats {
+  const factor = slotEnchantFactor(level)
+  if (factor === 1) return stats
+  return {
+    attack: Math.round(stats.attack * factor),
+    hp: Math.round(stats.hp * factor),
+    armor: Math.round(stats.armor * factor),
+    attackSpeed: stats.attackSpeed * factor,
+    critChance: stats.critChance * factor,
+    critDamage: stats.critDamage * factor,
+    healthRegen: (stats.healthRegen ?? 0) * factor,
+    goldFind: (stats.goldFind ?? 0) * factor,
+    dropFind: (stats.dropFind ?? 0) * factor,
+    dustFind: (stats.dustFind ?? 0) * factor,
+  }
+}
+
 export function gearSlotOf(equip: EquipSlot): GearSlot {
   if (equip === "ring1" || equip === "ring2" || equip === "ring3" || equip === "ring4") return "ring"
   if (equip === "amulet1" || equip === "amulet2") return "amulet"
@@ -338,11 +379,13 @@ export function compareVerdict(score: number): "up" | "down" | "even" {
   return "even"
 }
 
-export function gearTotals(equipped: Equipped): ItemStats {
-  return EQUIP_SLOTS.reduce(
-    (sum, slot) => (equipped[slot] ? addStats(sum, equipped[slot]!) : sum),
-    ZERO_STATS,
-  )
+export function gearTotals(equipped: Equipped, enchants?: SlotEnchants): ItemStats {
+  return EQUIP_SLOTS.reduce((sum, slot) => {
+    const item = equipped[slot]
+    if (!item) return sum
+    const level = enchants?.[slot] ?? 0
+    return addStats(sum, applySlotEnchant(item, level))
+  }, ZERO_STATS)
 }
 
 export function itemScore(item: ItemStats): number {

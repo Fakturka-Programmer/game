@@ -353,6 +353,21 @@
   text-shadow: 0 0 12px oklch(0.62 0.22 25 / 0.55);
 }
 
+.slot-enchant {
+  position: absolute;
+  left: 0.12rem;
+  top: 0.1rem;
+  z-index: 2;
+  border-radius: 0.2rem;
+  background: rgba(8, 6, 5, 0.72);
+  padding: 0.05rem 0.18rem;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
+  color: oklch(0.84 0.11 85);
+  pointer-events: none;
+}
+
 .compare-badge {
   position: absolute;
   right: -0.2rem;

@@ -1,4 +1,6 @@
+import { SLOT_ENCHANT_PER_LEVEL } from "../game/balance.ts"
 import { itemCompareView, itemStatLines, itemSubtitle } from "../game/content.ts"
+import { applySlotEnchant } from "../game/items.ts"
 import type { Equipped, Item } from "../game/types.ts"
 
 export function ItemCompare({
@@ -6,17 +8,24 @@ export function ItemCompare({
   equipped,
   compact = false,
   worn = false,
+  enchantLevel = 0,
 }: {
   item: Item
   equipped: Equipped
   compact?: boolean
   worn?: boolean
+  enchantLevel?: number
 }) {
   if (worn) {
-    const lines = itemStatLines(item)
+    const lines = itemStatLines(applySlotEnchant(item, enchantLevel))
     return (
       <div className={compact ? "space-y-1.5" : "space-y-2"}>
-        <p className="text-[11px] text-muted-foreground">На вас</p>
+        <p className="text-[11px] text-muted-foreground">
+          На вас
+          {enchantLevel > 0
+            ? ` · слот +${enchantLevel} (+${Math.round(SLOT_ENCHANT_PER_LEVEL * enchantLevel * 100)}%)`
+            : ""}
+        </p>
         {lines.length === 0 ? (
           <p className="text-sm text-muted-foreground">Без бонусов.</p>
         ) : (

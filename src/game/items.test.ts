@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest"
 import { itemCompareLines, itemCompareView, wornSlotLabel } from "./content.ts"
 import {
+  applySlotEnchant,
   bagGroupOf,
   bagHasUpgrade,
   bestLoadout,
   compareToEquipped,
   compareVerdict,
   emptyEquipped,
+  emptySlotEnchants,
+  gearTotals,
   meanItem,
   RING_BASE,
   targetSlot,
@@ -296,5 +299,25 @@ describe("ring kinds", () => {
     expect(ring.hp).toBeGreaterThanOrEqual(1)
     expect(ring.healthRegen).toBeGreaterThan(0)
     expect(ring.attack).toBe(0)
+  })
+})
+
+describe("slot enchants", () => {
+  it("adds 5% of the worn item per rank", () => {
+    const boots = meanItem(1, "boots", 1)
+    const plusOne = applySlotEnchant(boots, 1)
+    expect(plusOne.hp).toBe(Math.round(boots.hp * 1.05))
+    expect(plusOne.attackSpeed).toBeCloseTo(boots.attackSpeed * 1.05, 8)
+    const plusTwo = applySlotEnchant(boots, 2)
+    expect(plusTwo.attackSpeed).toBeCloseTo(boots.attackSpeed * 1.1, 8)
+  })
+
+  it("only boosts the enchanted slot in gear totals", () => {
+    const boots = meanItem(1, "boots", 1)
+    const helmet = meanItem(2, "helmet", 1)
+    const equipped = { ...emptyEquipped(), boots, helmet }
+    const plain = gearTotals(equipped)
+    const boosted = gearTotals(equipped, { ...emptySlotEnchants(), boots: 1 })
+    expect(boosted.attackSpeed).toBeGreaterThan(plain.attackSpeed)
   })
 })

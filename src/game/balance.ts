@@ -118,6 +118,22 @@ export function goldReward(floor: number, boss: boolean, goldFind = 0): number {
   return Math.max(1, Math.round(raw * (1 + Math.max(0, goldFind))))
 }
 
+/**
+ * Slot enchants spend gold — currently the only gold sink.
+ * Floor 1 farm is 7 gold per ~8–10s kill (~45 gold/min). First +1 at 1000 gold
+ * is ~20 minutes of 1-1 farm. Each extra rank is 1.5× so +5 on one slot is ~13k.
+ */
+export const SLOT_ENCHANT_PER_LEVEL = 0.05
+export const SLOT_ENCHANT_CAP = 10
+export const SLOT_ENCHANT_BASE_COST = 1000
+export const SLOT_ENCHANT_COST_GROWTH = 1.5
+
+export function slotEnchantCost(level: number): number | null {
+  const safe = Math.max(0, Math.floor(level))
+  if (safe >= SLOT_ENCHANT_CAP) return null
+  return Math.round(SLOT_ENCHANT_BASE_COST * SLOT_ENCHANT_COST_GROWTH ** safe)
+}
+
 export function enemyDamage(floor: number, boss: boolean): number {
   const safe = Math.max(1, floor)
   const farm = 5 * TIER_GROWTH ** (safe - 1)

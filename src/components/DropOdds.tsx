@@ -22,7 +22,7 @@ export function DropOdds({ state }: { state: GameState }) {
   const luck = dropLuck(state.levels)
   const farm = rarityChances(state.floor, false, luck)
   const dust = bossDustRange(state.floor, luck)
-  const dropFind = gearTotals(state.equipped).dropFind ?? 0
+  const dropFind = gearTotals(state.equipped, state.slotEnchants).dropFind ?? 0
   const farmRate = dropChance(dropFind)
 
   return (

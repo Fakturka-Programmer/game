@@ -1,6 +1,6 @@
-import { enemyMaxHp } from "./balance.ts"
+import { enemyMaxHp, SLOT_ENCHANT_CAP } from "./balance.ts"
 import { emptyLootFilter } from "./dust.ts"
-import { emptyEquipped, GEAR_SLOTS, RING_KINDS } from "./items.ts"
+import { emptyEquipped, emptySlotEnchants, EQUIP_SLOTS, GEAR_SLOTS, RING_KINDS } from "./items.ts"
 import { pickEnemyKind } from "./world.ts"
 import { freshState } from "./reducer.ts"
 import { playerCombat } from "./stats.ts"
@@ -16,6 +16,7 @@ import type {
   LootFilter,
   Rarity,
   RingKind,
+  SlotEnchants,
 } from "./types.ts"
 
 const KEY = "gnev-kurgana-v6"
@@ -46,6 +47,7 @@ type Persisted = {
   nextEnemyHitAt: number
   kills: number
   equipped: Equipped
+  slotEnchants?: SlotEnchants
   inventory: Item[]
   itemSerial: number
   unseenLoot: number
@@ -101,6 +103,7 @@ export function writeSave(state: GameState): void {
     nextEnemyHitAt: state.nextEnemyHitAt,
     kills: state.kills,
     equipped: state.equipped,
+    slotEnchants: state.slotEnchants,
     inventory: state.inventory,
     itemSerial: state.itemSerial,
     unseenLoot: state.unseenLoot,
@@ -137,7 +140,11 @@ function stateFromPersisted(data: Persisted): GameState {
   const floor = Math.max(1, Math.floor(data.floor))
   const boss = data.fightingBoss
   const maxEnemy = enemyMaxHp(floor, boss)
-  const combat = playerCombat({ levels: data.levels, equipped: data.equipped })
+  const combat = playerCombat({
+    levels: data.levels,
+    equipped: data.equipped,
+    slotEnchants: data.slotEnchants ?? emptySlotEnchants(),
+  })
   const maxPlayer = combat.maxHp
   return {
     gold: Math.max(0, data.gold),
@@ -164,6 +171,7 @@ function stateFromPersisted(data: Persisted): GameState {
     floats: [],
     notice: null,
     equipped: data.equipped,
+    slotEnchants: data.slotEnchants ?? emptySlotEnchants(),
     inventory: data.inventory,
     itemSerial: Math.max(1, Math.floor(data.itemSerial)),
     lootToasts: [],
@@ -214,6 +222,7 @@ function asPersisted(value: unknown, convertFlatRegen = false): Persisted | null
     nextEnemyHitAt: asFinite(data.nextEnemyHitAt) ?? 0,
     kills: asFinite(data.kills) ?? 0,
     equipped: asEquipped(data.equipped, convertFlatRegen),
+    slotEnchants: asSlotEnchants(data.slotEnchants),
     inventory: asItemList(data.inventory, convertFlatRegen),
     itemSerial: Math.max(1, asFinite(data.itemSerial) ?? 1),
     unseenLoot: Math.max(0, asFinite(data.unseenLoot) ?? 0),
@@ -258,6 +267,17 @@ function asLevels(value: unknown): Levels | null {
     critDamage: Math.max(0, Math.floor(critDamage)),
     healthRegen: Math.max(0, Math.floor(asFinite(levels.healthRegen) ?? 0)),
   }
+}
+
+function asSlotEnchants(value: unknown): SlotEnchants {
+  const next = emptySlotEnchants()
+  if (!value || typeof value !== "object") return next
+  const data = value as Record<string, unknown>
+  for (const slot of EQUIP_SLOTS) {
+    const rank = asFinite(data[slot])
+    next[slot] = rank === null ? 0 : Math.max(0, Math.min(SLOT_ENCHANT_CAP, Math.floor(rank)))
+  }
+  return next
 }
 
 function asEquipped(value: unknown, convertFlatRegen = false): Equipped {
