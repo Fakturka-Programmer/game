@@ -140,7 +140,7 @@ describe("best loadout", () => {
     ])
   })
 
-  it("wears the four strongest rings and leaves the rest in the bag", () => {
+  it("replaces a worn ring with the strongest analog of that kind", () => {
     const weak: Item = {
       id: 1,
       slot: "ring",
@@ -162,9 +162,8 @@ describe("best loadout", () => {
     }))
     const equipped = { ...emptyEquipped(), ring1: weak }
     const next = bestLoadout(equipped, rings)
-    const wornIds = RING_IDS(next.equipped).sort()
-    expect(wornIds).toEqual([3, 4, 5, 6])
-    expect(next.inventory.map((item) => item.id).sort()).toEqual([1, 2])
+    expect(next.equipped.ring1?.id).toBe(6)
+    expect([next.equipped.ring2, next.equipped.ring3, next.equipped.ring4]).toEqual([null, null, null])
     expect(bagHasUpgrade(equipped, rings)).toBe(true)
     expect(bagHasUpgrade(next.equipped, next.inventory)).toBe(false)
   })
@@ -185,13 +184,11 @@ describe("best loadout", () => {
     }
     const strong = { ...weak, id: 2, hp: 9, name: "Амулет кургана" }
     const next = bestLoadout(emptyEquipped(), [weak, strong])
-    expect([next.equipped.amulet1?.id, next.equipped.amulet2?.id].sort()).toEqual([1, 2])
+    expect(next.equipped.amulet1).toBeNull()
+    expect(next.equipped.amulet2).toBeNull()
+    expect(bagHasUpgrade(emptyEquipped(), [weak, strong])).toBe(false)
   })
 })
-
-function RING_IDS(equipped: ReturnType<typeof emptyEquipped>) {
-  return [equipped.ring1?.id, equipped.ring2?.id, equipped.ring3?.id, equipped.ring4?.id]
-}
 
 describe("ring kinds", () => {
   it("rolls fortune rings for gold, drops and dust, not combat", () => {
@@ -212,9 +209,10 @@ describe("ring kinds", () => {
     expect(ring.hp).toBe(0)
   })
 
-  it("keeps a mix when equip-best finds an attack ring and four health rings", () => {
+  it("does not swap other ring kinds in on equip-best", () => {
     const wards = [1, 2, 3, 4].map((id) => meanItem(id, "ring", 1, "grey", "ward"))
     const fury = meanItem(5, "ring", 4, "grey", "fury")
+    const fortune = meanItem(6, "ring", 4, "grey", "fortune")
     const equipped = {
       ...emptyEquipped(),
       ring1: wards[0],
@@ -222,14 +220,13 @@ describe("ring kinds", () => {
       ring3: wards[2],
       ring4: wards[3],
     }
-    const next = bestLoadout(equipped, [fury])
+    const next = bestLoadout(equipped, [fury, fortune])
     const kinds = [next.equipped.ring1, next.equipped.ring2, next.equipped.ring3, next.equipped.ring4].map(
       (item) => item?.ringKind,
     )
-    expect(kinds.filter((kind) => kind === "fury")).toHaveLength(1)
-    expect(kinds.filter((kind) => kind === "ward")).toHaveLength(3)
-    expect(next.inventory).toHaveLength(1)
-    expect(next.inventory[0]?.ringKind).toBe("ward")
+    expect(kinds.filter((kind) => kind === "ward")).toHaveLength(4)
+    expect(bagHasUpgrade(equipped, [fury, fortune])).toBe(false)
+    expect(compareVerdict(compareToEquipped(fury, equipped).score)).toBe("even")
   })
 
   it("puts a bag ring into the clicked slot, not the weakest one", () => {
@@ -256,16 +253,23 @@ describe("ring kinds", () => {
     expect(bagGroupOf("sword")).toBe("weapon")
   })
 
-  it("mixes amulet kinds the same way as rings", () => {
-    const wards = [1, 2].map((id) => meanItem(id, "amulet", 1, "grey", "ward"))
-    const fury = meanItem(3, "amulet", 4, "grey", "fury")
-    const equipped = { ...emptyEquipped(), amulet1: wards[0], amulet2: wards[1] }
-    const next = bestLoadout(equipped, [fury])
-    const kinds = [next.equipped.amulet1, next.equipped.amulet2].map((item) => item?.ringKind)
-    expect(kinds.filter((kind) => kind === "fury")).toHaveLength(1)
-    expect(kinds.filter((kind) => kind === "ward")).toHaveLength(1)
-    expect(next.inventory).toHaveLength(1)
-    expect(next.inventory[0]?.ringKind).toBe("ward")
+  it("compares amulets only to the same kind", () => {
+    const fortune = meanItem(1, "amulet", 1, "grey", "fortune")
+    const ward = meanItem(2, "amulet", 1, "grey", "ward")
+    const fury = meanItem(3, "amulet", 3, "grey", "fury")
+    const betterWard = { ...meanItem(4, "amulet", 3, "grey", "ward"), hp: 8 }
+    const equipped = { ...emptyEquipped(), amulet1: fortune, amulet2: ward }
+    expect(compareVerdict(compareToEquipped(fury, equipped).score)).toBe("even")
+    expect(bagHasUpgrade(equipped, [fury])).toBe(false)
+    expect(compareVerdict(compareToEquipped(betterWard, equipped).score)).toBe("up")
+    expect(bagHasUpgrade(equipped, [betterWard])).toBe(true)
+    const next = bestLoadout(equipped, [fury, betterWard])
+    expect([next.equipped.amulet1?.ringKind, next.equipped.amulet2?.ringKind].sort()).toEqual([
+      "fortune",
+      "ward",
+    ])
+    expect(next.equipped.amulet1?.id === 4 || next.equipped.amulet2?.id === 4).toBe(true)
+    expect(next.inventory.some((item) => item.id === 3)).toBe(true)
   })
 
   it("puts a bag amulet into the clicked slot", () => {

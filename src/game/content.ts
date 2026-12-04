@@ -219,10 +219,16 @@ export function itemCompareLines(item: ItemStats, worn: ItemStats | null): Compa
 
 export function itemCompareView(item: Item, equipped: Equipped) {
   const compare = compareToEquipped(item, equipped)
+  const unmatched =
+    (item.slot === "ring" || item.slot === "amulet") && !compare.worn
   return {
     ...compare,
-    verdict: compareVerdict(compare.score),
-    lines: itemCompareLines(item, compare.worn),
+    unmatched,
+    vsLabel: unmatched
+      ? `Нет вида «${RING_KIND_LABELS[item.ringKind ?? "ward"]}» на вас`
+      : wornSlotLabel(compare.slot, compare.worn),
+    verdict: unmatched ? ("even" as const) : compareVerdict(compare.score),
+    lines: unmatched ? [] : itemCompareLines(item, compare.worn),
   }
 }
 
