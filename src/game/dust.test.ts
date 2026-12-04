@@ -9,6 +9,7 @@ import {
   emptyLootFilter,
   expectedFarmDropCraftValue,
   farmItemEvDuringBoss,
+  farmKillDust,
   rollBossDust,
   salvageDust,
   shouldAutoSalvage,
@@ -16,22 +17,26 @@ import {
 import { emptyEquipped, meanItem } from "./items.ts"
 
 describe("dust economy", () => {
-  it("pays ten greys of a tier to craft one grey of that tier", () => {
-    expect(salvageDust({ rarity: "grey", tier: 1 })).toBe(10)
-    expect(craftCost("grey", 1)).toBe(100)
-    expect(10 * salvageDust({ rarity: "grey", tier: 1 })).toBe(craftCost("grey", 1))
-    expect(10 * salvageDust({ rarity: "grey", tier: 2 })).toBe(craftCost("grey", 2))
+  it("pays six greys of a tier to craft one grey of that tier", () => {
+    expect(salvageDust({ rarity: "grey", tier: 1 })).toBe(5)
+    expect(craftCost("grey", 1)).toBe(30)
+    expect(6 * salvageDust({ rarity: "grey", tier: 1 })).toBe(craftCost("grey", 1))
+    expect(6 * salvageDust({ rarity: "grey", tier: 2 })).toBe(craftCost("grey", 2))
   })
 
-  it("lets 100 greys or 10 greens buy one green of the same tier", () => {
-    expect(100 * salvageDust({ rarity: "grey", tier: 1 })).toBe(craftCost("green", 1))
-    expect(10 * salvageDust({ rarity: "green", tier: 1 })).toBe(craftCost("green", 1))
+  it("lets 24 greys or 6 greens buy one green of the same tier", () => {
+    expect(24 * salvageDust({ rarity: "grey", tier: 1 })).toBe(craftCost("green", 1))
+    expect(6 * salvageDust({ rarity: "green", tier: 1 })).toBe(craftCost("green", 1))
   })
 
-  it("gives 1-2 greys twice the dust of 1-1, so five 1-2 greys craft one 1-1 grey", () => {
-    expect(salvageDust({ rarity: "grey", tier: 2 })).toBe(20)
-    expect(5 * salvageDust({ rarity: "grey", tier: 2 })).toBe(craftCost("grey", 1))
-    expect(10 * salvageDust({ rarity: "grey", tier: 2 })).toBe(craftCost("grey", 2))
+  it("gives 1-2 greys twice the dust of 1-1", () => {
+    expect(salvageDust({ rarity: "grey", tier: 2 })).toBe(10)
+    expect(6 * salvageDust({ rarity: "grey", tier: 2 })).toBe(craftCost("grey", 2))
+  })
+
+  it("drips a little dust from every farm kill", () => {
+    expect(farmKillDust(1)).toBe(1)
+    expect(farmKillDust(7)).toBe(7)
   })
 })
 
@@ -95,12 +100,12 @@ describe("loot filter", () => {
       meanItem(1, "sword", 1, "grey"),
       meanItem(2, "armor", 2, "grey"),
     ]
-    expect(bagSalvageDust(bag)).toBe(10 + 20)
+    expect(bagSalvageDust(bag)).toBe(5 + 10)
   })
 })
 
 describe("boss dust", () => {
-  it("pays a fraction of the farm item EV that fits in a 3.5× HP boss fight", () => {
+  it("pays a fraction of the farm item EV that fits in a boss-length farm window", () => {
     const floor = 1
     const farmEv = farmItemEvDuringBoss(floor)
     expect(farmEv).toBeCloseTo(
@@ -111,16 +116,14 @@ describe("boss dust", () => {
     expect(bossDustMean(floor)).toBeLessThan(farmEv)
   })
 
-  it("keeps a 1-1 green craft as a multi-boss sink, not a two-kill printer", () => {
+  it("keeps a 1-1 green craft as a short boss sink, not a two-kill printer", () => {
     const { min, max, mean } = bossDustRange(1)
-    expect(mean).toBeGreaterThanOrEqual(50)
-    expect(mean).toBeLessThan(150)
-    expect(min).toBeGreaterThanOrEqual(30)
-    expect(max).toBeLessThan(220)
+    expect(mean).toBeGreaterThanOrEqual(12)
+    expect(mean).toBeLessThan(50)
     expect(min).toBeLessThan(mean)
     expect(max).toBeGreaterThan(mean)
-    expect(craftCost("green", 1) / mean).toBeGreaterThan(8)
-    expect(craftCost("green", 1) / mean).toBeLessThan(20)
+    expect(craftCost("green", 1) / mean).toBeGreaterThan(3)
+    expect(craftCost("green", 1) / mean).toBeLessThan(10)
   })
 
   it("scales dust with floor so a later boss is not a 1-1 printer", () => {

@@ -61,9 +61,9 @@ export const EQUIP_LABELS: Record<EquipSlot, string> = {
 
 export { RARITY_LABELS } from "./rarity.ts"
 
-/** Mean stats of a common tier-1 piece. Core 6 ≈ +2 atk, +30 HP, +2 armor. */
+/** Mean stats of a common tier-1 piece. Full grey 1-1 is the 1-1 boss gate. */
 export const SLOT_BASE: Record<GearSlot, ItemStats> = {
-  sword: { attack: 2, hp: 0, armor: 0, attackSpeed: 0.03, critChance: 0, critDamage: 0, healthRegen: 0 },
+  sword: { attack: 3, hp: 0, armor: 0, attackSpeed: 0.03, critChance: 0, critDamage: 0, healthRegen: 0 },
   armor: { attack: 0, hp: 10, armor: 1, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0.001 },
   chainmail: { attack: 0, hp: 7, armor: 1, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0.0006 },
   greaves: { attack: 0, hp: 6, armor: 0, attackSpeed: 0, critChance: 0, critDamage: 0, healthRegen: 0.0005 },

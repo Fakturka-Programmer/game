@@ -113,7 +113,7 @@ export function LootTools({
           </p>
         </div>
         <p className="mt-0.5 text-[11px] text-muted-foreground">
-          10 серых 1-1 → серый 1-1. Босс даёт пыль, не вещь.
+          6 серых 1-1 → серый 1-1. С мобов капает пыль; босс даёт пачку, не вещь.
         </p>
         <div className="mt-2 grid grid-cols-[7rem_1fr] items-end gap-2">
           <label className="block text-[10px] uppercase tracking-wide text-muted-foreground">

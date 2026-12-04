@@ -55,7 +55,7 @@ export function DropOdds({ state }: { state: GameState }) {
             >
               <p className="font-display text-sm text-bone">Добыча · {stageTag(state.floor)}</p>
               <p className="mt-0.5 text-[11px] text-muted-foreground">
-                Вещи только с мобов. Босс — пыль для кузницы, без второго броска. Повтор того же босса тот же диапазон.
+                Вещи только с мобов. С каждого моба капает пыль. Босс — пачка пыли для кузницы, без вещи. Повтор того же босса тот же диапазон.
               </p>
               <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-xs">
                 <span className="text-muted-foreground">С моба</span>

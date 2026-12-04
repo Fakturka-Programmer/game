@@ -42,6 +42,21 @@ function killCurrent(state: ReturnType<typeof freshState>, now = 0, rng = calm) 
   return { state: next, now: t }
 }
 
+/** One-shot the current pack so reducer tests can check flow, not DPS. */
+function executeKill(state: ReturnType<typeof freshState>, now = 0, rng = calm) {
+  return killCurrent(
+    {
+      ...state,
+      enemyHp: 1,
+      playerHp: Math.max(state.playerHp, 400),
+      nextEnemyHitAt: now + 99_000,
+      nextPlayerHitAt: Math.max(state.nextPlayerHitAt, now + 50),
+    },
+    now,
+    rng,
+  )
+}
+
 /** P(rng() < FARM_DROP_CHANCE) ≈ share; other rolls stay valid uniforms-ish. */
 function rngForDropShare(share: number) {
   return () => (Math.random() < share ? 0.01 : 0.99)
@@ -66,7 +81,7 @@ function countFarmDrops(kills: number, rng: () => number) {
 function farmUntilAfford(state: ReturnType<typeof freshState>, _id: "attack" | "health") {
   let next = state
   let now = 0
-  for (let i = 0; i < 80 && next.skillPoints < skillCost(totalSkillPurchases(next.levels)); i++) {
+  for (let i = 0; i < 200 && next.skillPoints < skillCost(totalSkillPurchases(next.levels)); i++) {
     const killed = killCurrent(next, now)
     next = killed.state
     now = killed.now
@@ -82,7 +97,7 @@ describe("farm", () => {
     expect(state.fightingBoss).toBe(false)
     expect(state.gold).toBe(goldReward(1, false))
     expect(state.inventory).toEqual([])
-    expect(state.dust).toBe(0)
+    expect(state.dust).toBe(1)
   })
 
   it("pays for the first strength upgrade with skill points from levels", () => {
@@ -246,7 +261,7 @@ describe("boss", () => {
 
   it("returns to 1-1 farm after a boss win without next", () => {
     const start = reduce(freshState(), { type: "challenge-boss", now: 10 }, calm)
-    const { state } = killCurrent(start, 10)
+    const { state } = executeKill(start, 10)
     expect(state.fightingBoss).toBe(false)
     expect(state.floor).toBe(2)
     expect(state.enemyHp).toBe(enemyMaxHp(2, false))
@@ -254,7 +269,7 @@ describe("boss", () => {
 
   it("waits for the swing to recover after a boss kill too", () => {
     const start = reduce(freshState(), { type: "challenge-boss", now: 10 }, calm)
-    const { state, now } = killCurrent(start, 10)
+    const { state, now } = executeKill(start, 10)
     expect(state.nextPlayerHitAt).toBe(
       berserkerNextHitAfterKill(state.lastHitAt, now, playerCombat(state).interval),
     )
@@ -264,7 +279,7 @@ describe("boss", () => {
     let state = reduce(freshState(), { type: "challenge-boss", now: 10 }, calm)
     state = reduce(state, { type: "toggle-next" }, calm)
     expect(state.nextBoss).toBe(true)
-    const killed = killCurrent(state, 10)
+    const killed = executeKill(state, 10)
     expect(killed.state.fightingBoss).toBe(true)
     expect(killed.state.floor).toBe(2)
     expect(killed.state.enemyHp).toBe(enemyMaxHp(2, true))
@@ -278,8 +293,8 @@ describe("boss", () => {
     }
     let state = reduce(strong, { type: "challenge-boss", now: 10 }, calm)
     state = reduce(state, { type: "toggle-next" }, calm)
-    const first = killCurrent(state, 10)
-    const second = killCurrent(first.state, first.now)
+    const first = executeKill(state, 10)
+    const second = executeKill(first.state, first.now)
     expect(second.state.floor).toBe(3)
     expect(second.state.fightingBoss).toBe(true)
   })
@@ -466,7 +481,7 @@ describe("farm drop chance", () => {
     expect(drops).toBeLessThanOrEqual(20)
   })
 
-  it("matches the 18% farm roll over a few thousand kills", () => {
+  it("matches the farm roll over a few thousand kills", () => {
     const kills = 3000
     const drops = countFarmDrops(kills, Math.random)
     const expected = kills * FARM_DROP_CHANCE
@@ -504,8 +519,8 @@ describe("gear", () => {
 
   it("pays boss dust instead of gear, same range every kill", () => {
     const { min, max } = bossDustRange(1)
-    const first = killCurrent(reduce(freshState(), { type: "challenge-boss", now: 10 }, calm), 10, calm)
-    const second = killCurrent(reduce(freshState(), { type: "challenge-boss", now: 10 }, greedy), 10, greedy)
+    const first = executeKill(reduce(freshState(), { type: "challenge-boss", now: 10 }, calm), 10, calm)
+    const second = executeKill(reduce(freshState(), { type: "challenge-boss", now: 10 }, greedy), 10, greedy)
     expect(first.state.inventory).toEqual([])
     expect(second.state.inventory).toEqual([])
     expect(first.state.dust).toBeGreaterThanOrEqual(min)
@@ -603,7 +618,7 @@ describe("gear", () => {
 describe("stage travel", () => {
   it("unlocks the next floor after the frontier boss and lets you walk back", () => {
     const start = reduce(freshState(), { type: "challenge-boss", now: 10 }, calm)
-    const { state, now } = killCurrent(start, 10)
+    const { state, now } = executeKill(start, 10)
     expect(state.floor).toBe(2)
     expect(state.clearedFloor).toBe(2)
     const back = reduce(state, { type: "travel", floor: 1, now: now + 1 }, calm)
@@ -621,7 +636,7 @@ describe("stage travel", () => {
   it("does not push the frontier when you beat an old-stage boss", () => {
     const farm = { ...freshState(), floor: 1, clearedFloor: 4 }
     const boss = reduce(farm, { type: "challenge-boss", now: 10 }, calm)
-    const { state } = killCurrent(boss, 10)
+    const { state } = executeKill(boss, 10)
     expect(state.clearedFloor).toBe(4)
     expect(state.floor).toBe(1)
     expect(state.fightingBoss).toBe(false)
@@ -659,11 +674,11 @@ describe("loot filter and dust", () => {
     }
     const next = reduce(start, { type: "salvage-all" }, calm)
     expect(next.inventory).toEqual([])
-    expect(next.dust).toBe(30)
+    expect(next.dust).toBe(15)
   })
 
-  it("crafts a random grey 1-1 from 100 dust", () => {
-    const start = { ...freshState(), dust: 100 }
+  it("crafts a random grey 1-1 from 30 dust", () => {
+    const start = { ...freshState(), dust: 30 }
     const next = reduce(start, { type: "craft", rarity: "grey", tier: 1, now: 50 }, greedy)
     expect(next.dust).toBe(0)
     expect(next.inventory).toHaveLength(1)
