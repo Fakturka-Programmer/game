@@ -44,7 +44,7 @@ export function useGame() {
     retreatBoss: () => dispatch({ type: "retreat-boss", now: Date.now() }),
     travel: (floor: number) => dispatch({ type: "travel", floor, now: Date.now() }),
     buy: (id: UpgradeId) => dispatch({ type: "buy", id }),
-    equip: (id: number) => dispatch({ type: "equip", id }),
+    equip: (id: number, slot?: EquipSlot) => dispatch({ type: "equip", id, slot }),
     equipBest: () => dispatch({ type: "equip-best" }),
     unequip: (slot: EquipSlot) => dispatch({ type: "unequip", slot }),
     salvage: (id: number) => dispatch({ type: "salvage", id }),

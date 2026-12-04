@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import { formatDecimal, itemSubtitle, stageTag } from "../game/content.ts"
 import {
   bagHasUpgrade,
+  canWearIn,
   compareToEquipped,
   compareVerdict,
   EQUIP_LABELS,
@@ -82,7 +83,7 @@ export function GearPanel({
 }: {
   state: GameState
   onClose: () => void
-  onEquip: (id: number) => void
+  onEquip: (id: number, slot?: EquipSlot) => void
   onEquipBest: () => void
   onUnequip: (slot: EquipSlot) => void
   onSalvage: (id: number) => void
@@ -94,18 +95,26 @@ export function GearPanel({
   const [picked, setPicked] = useState<{ item: Item; from: "bag" | EquipSlot } | null>(null)
   const [tip, setTip] = useState<HoverTip | null>(null)
   const combat = playerCombat(state)
-  const highlight =
-    picked?.from === "bag" ? compareToEquipped(picked.item, state.equipped).slot : picked?.from ?? null
+
+  const slotTargeted = (slot: EquipSlot) =>
+    picked?.from === "bag" ? canWearIn(picked.item, slot) : picked?.from === slot
 
   const pickSlot = (slot: EquipSlot) => {
     const worn = state.equipped[slot]
     if (picked?.from === "bag") {
-      onEquip(picked.item.id)
+      if (!canWearIn(picked.item, slot)) return
+      onEquip(picked.item.id, slot)
       setPicked(null)
       return
     }
     if (!worn) return
     setPicked((current) => (current?.from === slot ? null : { item: worn, from: slot }))
+  }
+
+  const clearPicked = (event: { target: EventTarget; currentTarget: EventTarget }) => {
+    const node = event.target as HTMLElement
+    if (node.closest("button, [data-testid='item-card']")) return
+    setPicked(null)
   }
 
   const showTip = (item: Item, el: HTMLElement) => {
@@ -133,7 +142,10 @@ export function GearPanel({
       onClose={onClose}
       onScroll={() => setTip(null)}
     >
-      <div className="mx-auto grid w-full max-w-6xl gap-4 p-3 sm:p-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_20rem]">
+      <div
+        className="mx-auto grid w-full max-w-6xl gap-4 p-3 sm:p-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_20rem]"
+        onClick={clearPicked}
+      >
         <div className="order-1 flex flex-col gap-3">
           <div className="doll-grid mx-auto">
             {DOLL.map((entry) => (
@@ -145,9 +157,9 @@ export function GearPanel({
                 <SlotButton
                   slot={entry.slot}
                   item={state.equipped[entry.slot]}
-                  highlighted={highlight === entry.slot}
+                  highlighted={slotTargeted(entry.slot)}
                   upgrade={
-                    picked?.from === "bag" && highlight === entry.slot
+                    picked?.from === "bag" && canWearIn(picked.item, entry.slot)
                       ? itemScore(picked.item) - itemScore(state.equipped[entry.slot] ?? ZERO_STATS)
                       : 0
                   }
@@ -168,9 +180,9 @@ export function GearPanel({
                   key={slot}
                   slot={slot}
                   item={state.equipped[slot]}
-                  highlighted={highlight === slot}
+                  highlighted={slotTargeted(slot)}
                   upgrade={
-                    picked?.from === "bag" && highlight === slot
+                    picked?.from === "bag" && canWearIn(picked.item, slot)
                       ? itemScore(picked.item) - itemScore(state.equipped[slot] ?? ZERO_STATS)
                       : 0
                   }
