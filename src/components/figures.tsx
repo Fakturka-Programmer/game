@@ -323,7 +323,7 @@ function SnakeSprite({
     return () => cancelAnimationFrame(raf)
   }, [lastEnemyHitAt, nextEnemyHitAt, enemyIntervalMs, enemyFatalAt, playerFatalAt])
 
-  const height = sheetBeastHeight(huge, compact)
+  const height = snakeBeastHeight(huge, compact)
   void flinchKey
   const frameScale = SNAKE_SHEET_FRAME_HEIGHT / SNAKE_STANDING_FEET_Y
 
@@ -368,6 +368,12 @@ function SnakeSprite({
 function sheetBeastHeight(huge: boolean, compact: boolean): string {
   if (huge) return compact ? "h-28" : "h-36 sm:h-40"
   return compact ? "h-20 sm:h-24" : "h-28 sm:h-32"
+}
+
+/** Farm ≈ 1.25× the previous snake-boss box; boss ≈ 1.6× farm. */
+function snakeBeastHeight(huge: boolean, compact: boolean): string {
+  if (huge) return compact ? "h-52 sm:h-56" : "h-72 sm:h-80"
+  return compact ? "h-32 sm:h-36" : "h-44 sm:h-52"
 }
 
 function Wolf() {
