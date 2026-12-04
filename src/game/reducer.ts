@@ -33,7 +33,13 @@ import {
   targetSlot,
 } from "./items.ts"
 import { dropLuck, pickRarity } from "./rarity.ts"
-import { berserkerPostKillDelayMs, deathPhase, hpWhileDown, reviveReadyAt } from "./berserker.ts"
+import {
+  berserkerNextHitAfterKill,
+  berserkerPostKillDelayMs,
+  deathPhase,
+  hpWhileDown,
+  reviveReadyAt,
+} from "./berserker.ts"
 import { applyXp, skillCost, totalSkillPurchases, xpFromKill } from "./progress.ts"
 import { ratDeathDoneAt } from "./rat.ts"
 import { snakeDeathDoneAt } from "./snake.ts"
@@ -193,7 +199,7 @@ function nextPlayerHitAfterSpawn(
   extra: Partial<GameState>,
 ): number {
   const cycle = berserkerPostKillDelayMs(interval)
-  if (typeof extra.kills === "number") return now + cycle
+  if (typeof extra.kills === "number") return berserkerNextHitAfterKill(lastHitAt, now, interval)
   if (existingNext > now && (lastHitAt <= 0 || existingNext - lastHitAt >= interval)) {
     return existingNext
   }
@@ -352,7 +358,7 @@ function finishEnemyKill(state: GameState, now: number, rng: Rng): GameState {
     gold,
     kills,
     ...progress,
-    lastHitAt: now,
+    lastHitAt: state.lastHitAt,
     notice: levelNotice ?? drops.notice,
     noticeUntil: leveled ? now + LEVEL_NOTICE_MS : 0,
     inventory: drops.inventory,
