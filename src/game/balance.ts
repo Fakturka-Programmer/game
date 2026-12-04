@@ -111,10 +111,11 @@ export function enemyMaxHp(floor: number, boss: boolean): number {
   return boss ? Math.round(farm * BOSS_HP_RATIO) : farm
 }
 
-export function goldReward(floor: number, boss: boolean): number {
+export function goldReward(floor: number, boss: boolean, goldFind = 0): number {
   const safe = Math.max(1, floor)
   const base = Math.round((7 + (safe - 1) * 2) * 1.16 ** (safe - 1))
-  return boss ? base * 5 : base
+  const raw = boss ? base * 5 : base
+  return Math.max(1, Math.round(raw * (1 + Math.max(0, goldFind))))
 }
 
 export function enemyDamage(floor: number, boss: boolean): number {
@@ -152,10 +153,10 @@ export function farmDropChance(): number {
   return FARM_DROP_CHANCE
 }
 
-export function expectedKillsPerFarmDrop(): number {
-  return 1 / FARM_DROP_CHANCE
+export function expectedKillsPerFarmDrop(dropFind = 0): number {
+  return 1 / dropChance(dropFind)
 }
 
-export function dropChance(): number {
-  return FARM_DROP_CHANCE
+export function dropChance(dropFind = 0): number {
+  return Math.min(0.4, FARM_DROP_CHANCE * (1 + Math.max(0, dropFind)))
 }

@@ -11,6 +11,7 @@ import {
   compareVerdict,
   gearSlotOf,
   gearTotals,
+  RING_KIND_LABELS,
   SLOT_LABELS,
   ZERO_STATS,
 } from "./items.ts"
@@ -126,6 +127,24 @@ export function itemStatLines(item: ItemStats): StatLine[] {
       label: "Реген",
       text: `+${formatRegenRate(item.healthRegen)}`,
     })
+  if (item.goldFind)
+    lines.push({
+      key: "goldFind",
+      label: "Золото",
+      text: `+${Math.round(item.goldFind * 100)}%`,
+    })
+  if (item.dropFind)
+    lines.push({
+      key: "dropFind",
+      label: "Добыча",
+      text: `+${Math.round(item.dropFind * 100)}%`,
+    })
+  if (item.dustFind)
+    lines.push({
+      key: "dustFind",
+      label: "Пыль",
+      text: `+${Math.round(item.dustFind * 100)}%`,
+    })
   return lines
 }
 
@@ -152,6 +171,24 @@ const COMPARE_STATS: { key: keyof ItemStats; label: string; display: (value: num
       label: "Реген",
       display: (value) => Math.round(value * 10_000) / 100,
       suffix: "% HP/с",
+    },
+    {
+      key: "goldFind",
+      label: "Золото",
+      display: (value) => Math.round(value * 100),
+      suffix: "%",
+    },
+    {
+      key: "dropFind",
+      label: "Добыча",
+      display: (value) => Math.round(value * 100),
+      suffix: "%",
+    },
+    {
+      key: "dustFind",
+      label: "Пыль",
+      display: (value) => Math.round(value * 100),
+      suffix: "%",
     },
   ]
 
@@ -208,5 +245,6 @@ export function wornSlotLabel(slot: EquipSlot, worn: Item | null): string {
 }
 
 export function itemSubtitle(item: Item): string {
-  return `${RARITY_LABELS[item.rarity]} · ${SLOT_LABELS[item.slot]} · этап ${stageTag(item.tier)}`
+  const kind = item.ringKind ? ` · ${RING_KIND_LABELS[item.ringKind]}` : ""
+  return `${RARITY_LABELS[item.rarity]} · ${SLOT_LABELS[item.slot]}${kind} · этап ${stageTag(item.tier)}`
 }

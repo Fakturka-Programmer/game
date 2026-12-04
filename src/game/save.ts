@@ -1,6 +1,6 @@
 import { enemyMaxHp } from "./balance.ts"
 import { emptyLootFilter } from "./dust.ts"
-import { emptyEquipped, GEAR_SLOTS } from "./items.ts"
+import { emptyEquipped, GEAR_SLOTS, RING_KINDS } from "./items.ts"
 import { pickEnemyKind } from "./world.ts"
 import { freshState } from "./reducer.ts"
 import { playerCombat } from "./stats.ts"
@@ -15,6 +15,7 @@ import type {
   Levels,
   LootFilter,
   Rarity,
+  RingKind,
 } from "./types.ts"
 
 const KEY = "gnev-kurgana-v6"
@@ -317,7 +318,18 @@ function asItem(value: unknown, convertFlatRegen = false): Item | null {
     critChance: Math.max(0, critChance),
     critDamage: Math.max(0, critDamage),
     healthRegen: migrateItemRegen(asFinite(data.healthRegen) ?? 0, convertFlatRegen),
+    goldFind: Math.max(0, asFinite(data.goldFind) ?? 0),
+    dropFind: Math.max(0, asFinite(data.dropFind) ?? 0),
+    dustFind: Math.max(0, asFinite(data.dustFind) ?? 0),
+    ringKind: slot === "ring" ? asRingKind(data.ringKind, data) : undefined,
   }
+}
+
+function asRingKind(value: unknown, data: Record<string, unknown>): RingKind {
+  if (typeof value === "string" && (RING_KINDS as string[]).includes(value)) return value as RingKind
+  if ((asFinite(data.goldFind) ?? 0) > 0 || (asFinite(data.dropFind) ?? 0) > 0) return "fortune"
+  if ((asFinite(data.attack) ?? 0) > 0 || (asFinite(data.attackSpeed) ?? 0) > 0) return "fury"
+  return "ward"
 }
 
 function migrateItemRegen(value: number, convertFlat: boolean): number {

@@ -37,6 +37,7 @@ describe("dust economy", () => {
   it("drips a little dust from every farm kill", () => {
     expect(farmKillDust(1)).toBe(1)
     expect(farmKillDust(7)).toBe(7)
+    expect(farmKillDust(10, 0.2)).toBe(12)
   })
 })
 

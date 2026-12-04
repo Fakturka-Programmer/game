@@ -175,7 +175,7 @@
   width: min(100%, 24rem);
   grid-template-columns: repeat(5, minmax(3.35rem, 1fr));
   grid-template-areas:
-    ".        helm      shoulders bracers  ."
+    ".        shoulders helm      bracers  ."
     "amulet1  hero      hero      hero     amulet2"
     "ghost    hero      hero      hero     sword"
     "armor    hero      hero      hero     greaves"

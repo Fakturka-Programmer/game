@@ -348,7 +348,8 @@ function strike(state: GameState, now: number, rng: Rng): GameState {
 
 function finishEnemyKill(state: GameState, now: number, rng: Rng): GameState {
   const drops = collectDrops(state, now, rng)
-  const gold = state.gold + goldReward(state.floor, state.fightingBoss)
+  const find = gearTotals(state.equipped)
+  const gold = state.gold + goldReward(state.floor, state.fightingBoss, find.goldFind ?? 0)
   const kills = state.kills + 1
   const progress = applyXp(state, xpFromKill(state.floor, state.fightingBoss))
   const leveled = progress.heroLevel > state.heroLevel
@@ -419,14 +420,18 @@ function collectDrops(state: GameState, now: number, rng: Rng): Pick<
   const toasts: GameState["lootToasts"] = []
   let discarded = false
 
+  const find = gearTotals(state.equipped)
   if (state.fightingBoss) {
-    const gained = rollBossDust(state.floor, dropLuck(state.levels), rng)
+    const gained = Math.max(
+      1,
+      Math.round(rollBossDust(state.floor, dropLuck(state.levels), rng) * (1 + (find.dustFind ?? 0))),
+    )
     dust += gained
     toasts.push({ id: serial, item: null, droppedAt: now, bossDust: gained })
     serial += 1
   } else {
-    dust += farmKillDust(state.floor)
-    if (rng() < dropChance()) rollOne()
+    dust += farmKillDust(state.floor, find.dustFind ?? 0)
+    if (rng() < dropChance(find.dropFind ?? 0)) rollOne()
   }
 
   for (const item of rolled) {
