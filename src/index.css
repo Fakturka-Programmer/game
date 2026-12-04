@@ -172,7 +172,7 @@
 
 .doll-grid {
   display: grid;
-  width: min(100%, 22.5rem);
+  width: min(100%, 24rem);
   grid-template-columns: repeat(5, minmax(3.35rem, 1fr));
   grid-template-areas:
     ".        helm      shoulders bracers  ."
@@ -186,12 +186,26 @@
   align-items: center;
 }
 
+.doll-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.doll-jewel-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .doll-rings {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(3.35rem, 1fr));
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 0.42rem;
-  width: min(100%, 16.5rem);
-  margin-inline: auto;
+  width: 100%;
 }
 
 @media (min-width: 640px) {
@@ -213,8 +227,25 @@
   overflow: hidden;
   border-radius: 0.45rem;
   padding: 0;
-  background: rgba(8, 6, 5, 0.72);
+  background: transparent;
   transition: box-shadow 160ms ease, transform 160ms ease;
+}
+
+.slot-jewel {
+  width: 75%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.doll-rings .slot-jewel {
+  flex: 0 0 calc(0.75 * (100% - 4 * 0.42rem) / 5);
+  width: auto;
+}
+
+@media (min-width: 640px) {
+  .doll-rings .slot-jewel {
+    flex-basis: calc(0.75 * (100% - 4 * 0.55rem) / 5);
+  }
 }
 
 .slot-art {
