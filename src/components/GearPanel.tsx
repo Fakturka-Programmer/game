@@ -208,9 +208,11 @@ export function GearPanel({
                   highlighted={slotTargeted(entry.slot)}
                   placing={Boolean(placingItem && canWearIn(placingItem, entry.slot))}
                   upgrade={
-                    picked?.from === "bag" && canWearIn(picked.item, entry.slot)
-                      ? itemScore(picked.item) - itemScore(state.equipped[entry.slot] ?? ZERO_STATS)
-                      : 0
+                    placingItem
+                      ? 0
+                      : picked?.from === "bag" && canWearIn(picked.item, entry.slot)
+                        ? itemScore(picked.item) - itemScore(state.equipped[entry.slot] ?? ZERO_STATS)
+                        : 0
                   }
                   selected={picked?.from === entry.slot}
                   onPick={() => pickSlot(entry.slot)}
@@ -232,9 +234,11 @@ export function GearPanel({
                   highlighted={slotTargeted(slot)}
                   placing={Boolean(placingItem && canWearIn(placingItem, slot))}
                   upgrade={
-                    picked?.from === "bag" && canWearIn(picked.item, slot)
-                      ? itemScore(picked.item) - itemScore(state.equipped[slot] ?? ZERO_STATS)
-                      : 0
+                    placingItem
+                      ? 0
+                      : picked?.from === "bag" && canWearIn(picked.item, slot)
+                        ? itemScore(picked.item) - itemScore(state.equipped[slot] ?? ZERO_STATS)
+                        : 0
                   }
                   selected={picked?.from === slot}
                   onPick={() => pickSlot(slot)}
@@ -440,7 +444,7 @@ function SlotButton({
       className={`slot-cell relative ${jewelSlot(slot) ? "slot-jewel" : ""} ${item ? raritySlotClass(item.rarity) : "slot-empty"} ${highlighted ? "slot-target" : ""} ${placing ? "slot-place" : ""} ${selected ? "ring-2 ring-gold" : ""}`}
     >
       {item ? <ItemGlyph item={item} /> : <EmptyGlyph />}
-      {highlighted && upgrade > 0.4 && (
+      {!placing && highlighted && upgrade > 0.4 && (
         <span className="absolute -right-1 -top-1 rounded bg-[oklch(0.72_0.17_145)] px-1 text-[9px] font-bold text-black">
           ↑
         </span>
