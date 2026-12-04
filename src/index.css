@@ -177,7 +177,7 @@
   grid-template-areas:
     ".        helm      shoulders bracers  ."
     "amulet1  hero      hero      hero     amulet2"
-    "sword    hero      hero      hero     ghost"
+    "ghost    hero      hero      hero     sword"
     "armor    hero      hero      hero     greaves"
     "chainmail hero     hero      hero     boots"
     "rings    rings     rings     rings    rings";
@@ -192,6 +192,7 @@
   justify-content: center;
   overflow: visible;
   pointer-events: none;
+  transform: translateX(1.35rem);
 }
 
 .doll-jewel-cell {
@@ -257,14 +258,11 @@
 }
 
 .slot-art-ghost {
-  transform: scaleX(-1);
-  opacity: 0.38;
-  filter: grayscale(0.25) brightness(1.05);
+  opacity: 0.4;
 }
 
 .slot-ghost {
   pointer-events: none;
-  opacity: 0.92;
 }
 
 .slot-empty {
