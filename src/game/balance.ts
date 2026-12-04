@@ -1,23 +1,24 @@
 import type { Levels, Rarity, UpgradeId } from "./types.ts"
 
 /**
- * Floor-tier treadmill — auto-battle
+ * Hardcore floor treadmill — auto-battle
  *
- * The berserker swings on a timer. Attack-speed upgrades and gear haste
- * shorten the interval; they never replace a new floor's item tier.
+ * Gear of this floor is the gate. Skills drip slowly and never replace a
+ * new tier. Dust from trash + salvage feeds the forge; bosses are a dust
+ * burst, not a green printer.
  *
  *   interval  = max(MIN_SWING_MS, BASE_SWING_MS * 0.95^speedLevel / (1 + haste))
  *   playerDps = avgDamage / (interval / 1000)
  *   ttk       = enemyHp / playerDps
  *   incoming  = rawEnemyDamage * ARMOR_K / (ARMOR_K + armor)
- *   ttd       = maxHp / (incoming / enemyInterval)
- *   win if ttd > ttk
+ *   win farm  if leftover HP > 0
+ *   win boss  if leftover HP > 0 and ttk ≤ BOSS_TIMER_MS
  *
- * Targets, encoded in balance.test.ts:
- *   Floor 1.1, naked:        farm TTK 4–7s, boss leftover 5–25% HP
- *   Floor 1.1, farmed:       boss leftover ≥ 50% HP
- *   Floor 1.2, 1.1 loadout:  leftover clearly below farmed 1.1
- *   Floor 1.2, farmed:       comfort restored
+ * Locked in balance.test.ts:
+ *   1.1 naked:           farm is safe; boss is a loss
+ *   1.1 full grey + a few skills: boss is a close win
+ *   1.2 with a 1.1 set:  boss is a loss
+ *   1.7 with a 1.2 set:  still a loss even with extra skills
  */
 
 export const BASE_SWING_MS = 1000
@@ -38,22 +39,20 @@ export const BOSS_TIMER_MS = 30_000
 export const BOSS_FAIL_NOTICE_MS = 3_000
 export const LEVEL_NOTICE_MS = 4_500
 
-export const TIER_GROWTH = 1.32
+/** Adjacent floors: next-tier greys beat previous blues, not previous greys. */
+export const TIER_GROWTH = 1.38
 export const ARMOR_K = 16
 export const CRIT_CHANCE_CAP = 0.6
 export const INVENTORY_CAP = 24
 export const LOOT_TOAST_MS = 3200
 
 /**
- * Trash is the item printer: one Bernoulli trial per farm kill.
- * Bosses drop dust, never gear (see dust.ts).
- *
- * p = 18% → about one piece every 5–6 rats. That is the alternative to
- * killing a 3.5×-HP boss for a dust burst toward the forge.
+ * Trash is the item printer. ~1 piece every 8–9 kills, so a 10-slot grey
+ * set is a long farm, not a five-minute dress-up.
  */
-export const FARM_DROP_CHANCE = 0.18
+export const FARM_DROP_CHANCE = 0.12
 /** Boss HP is this many farm HP; dust EV uses the same ratio. */
-export const BOSS_HP_RATIO = 3.5
+export const BOSS_HP_RATIO = 4.8
 
 export const RARITY_MULT: Record<Rarity, number> = {
   grey: 1,
@@ -75,16 +74,16 @@ export const RARITY_UNLOCK_FLOOR: Record<Rarity, number> = {
 }
 
 export function attackDamage(level: number): number {
-  return 8 + level
+  return 6 + level
 }
 
 export function playerMaxHp(level: number): number {
-  return 130 + level * 12
+  return 110 + level * 8
 }
 
 /** Fraction of max HP per second from the berserker regen skill. */
 export function healthRegen(level: number): number {
-  return Math.max(0, level) * 0.004
+  return Math.max(0, level) * 0.003
 }
 
 export function critChance(level: number): number {
@@ -108,7 +107,7 @@ export function attacksPerSecond(level: number, haste = 0): number {
 
 export function enemyMaxHp(floor: number, boss: boolean): number {
   const safe = Math.max(1, floor)
-  const farm = Math.round(48 * TIER_GROWTH ** (safe - 1))
+  const farm = Math.round(52 * TIER_GROWTH ** (safe - 1))
   return boss ? Math.round(farm * BOSS_HP_RATIO) : farm
 }
 
@@ -120,8 +119,8 @@ export function goldReward(floor: number, boss: boolean): number {
 
 export function enemyDamage(floor: number, boss: boolean): number {
   const safe = Math.max(1, floor)
-  const farm = 4 * 1.14 ** (safe - 1)
-  const raw = boss ? 5 * 1.2 ** (safe - 1) : farm
+  const farm = 5 * TIER_GROWTH ** (safe - 1)
+  const raw = boss ? 8 * TIER_GROWTH ** (safe - 1) : farm
   return Math.max(1, Math.round(raw))
 }
 

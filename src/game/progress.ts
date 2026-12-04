@@ -18,17 +18,17 @@ export function skillCost(purchases: number): number {
 
 export function xpToNextLevel(level: number): number {
   const safe = Math.max(1, Math.floor(level))
-  return Math.round(26 * 1.32 ** (safe - 1))
+  return Math.round(80 * 1.22 ** (safe - 1))
 }
 
 export function xpFromKill(floor: number, boss: boolean): number {
-  const farm = 5 + Math.max(1, floor)
-  return boss ? farm * 5 : farm
+  const farm = 2 + Math.max(1, floor)
+  return boss ? farm * 4 : farm
 }
 
-/** Reaching this level grants that many skill points (ур. 3 → 3 очка). */
-export function skillPointsForLevel(level: number): number {
-  return Math.max(1, Math.floor(level))
+/** One point per level. Extra points used to snowball past gear. */
+export function skillPointsForLevel(_level: number): number {
+  return 1
 }
 
 export function applyXp(

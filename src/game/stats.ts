@@ -1,5 +1,6 @@
 import {
   ARMOR_K,
+  BOSS_TIMER_MS,
   HASTE_CAP,
   attackDamage,
   healthRegen,
@@ -64,12 +65,14 @@ export type FightForecast = {
   leftoverRatio: number
   swings: number
   hitsTaken: number
+  timedOut: boolean
   won: boolean
 }
 
 /**
  * Expected-value auto-battle: every player swing deals avgDamage, every enemy
- * tick deals mitigated damage. Used to lock the floor-tier treadmill in tests.
+ * tick deals mitigated damage, regen ticks over the fight. A boss also has to
+ * die inside BOSS_TIMER_MS.
  */
 export function forecastFight(
   combat: PlayerCombat,
@@ -81,11 +84,14 @@ export function forecastFight(
   const incoming = incomingDamage(raw, combat.armor)
   const interval = enemyInterval(floor, boss)
   const hit = Math.max(1, Math.round(combat.avgDamage))
-  const swings = Math.ceil(enemyHp / hit)
-  const ttk = swings * combat.interval
-  const hitsTaken = Math.floor(Math.max(0, ttk - 1) / interval)
-  const damageTaken = hitsTaken * incoming
-  const leftover = combat.maxHp - damageTaken
+  const swingsToKill = Math.ceil(enemyHp / hit)
+  const ttk = swingsToKill * combat.interval
+  const timedOut = boss && ttk > BOSS_TIMER_MS
+  const window = timedOut ? BOSS_TIMER_MS : ttk
+  const swings = timedOut ? Math.floor(window / combat.interval) : swingsToKill
+  const hitsTaken = Math.floor(Math.max(0, window - 1) / interval)
+  const regenHeal = combat.regen * (window / 1000)
+  const leftover = combat.maxHp + regenHeal - hitsTaken * incoming
   const ttd = incoming <= 0 ? Number.POSITIVE_INFINITY : (combat.maxHp / incoming) * interval
   return {
     ttk,
@@ -93,7 +99,8 @@ export function forecastFight(
     leftoverRatio: leftover / combat.maxHp,
     swings,
     hitsTaken,
-    won: leftover > 0,
+    timedOut,
+    won: leftover > 0 && !timedOut,
   }
 }
 

@@ -19,6 +19,7 @@ import {
   canCraftRarity,
   craftCost,
   emptyLootFilter,
+  farmKillDust,
   rollBossDust,
   salvageDust,
   shouldAutoSalvage,
@@ -423,8 +424,9 @@ function collectDrops(state: GameState, now: number, rng: Rng): Pick<
     dust += gained
     toasts.push({ id: serial, item: null, droppedAt: now, bossDust: gained })
     serial += 1
-  } else if (rng() < dropChance()) {
-    rollOne()
+  } else {
+    dust += farmKillDust(state.floor)
+    if (rng() < dropChance()) rollOne()
   }
 
   for (const item of rolled) {

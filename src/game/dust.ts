@@ -4,44 +4,43 @@ import { RARITIES, rarityChances, rarityUnlocked } from "./rarity.ts"
 import type { Equipped, Item, LootFilter, Rarity } from "./types.ts"
 
 /**
- * Dust is one pool. Salvage pays rarity × tier; crafting a piece costs
- * ten times that amount so the sink is hardcore:
+ * Dust is one pool. Trash kills drip a little; salvage pays rarity × tier;
+ * crafting costs six salvages of that rarity:
  *
- *   10 grey 1-1  → 1 grey 1-1
- *   100 grey 1-1 → 1 green 1-1  (or 10 greens)
- *   10 grey 1-2  → 1 grey 1-2
- *   5  grey 1-2  → 1 grey 1-1
+ *   6 grey 1-1   → 1 grey 1-1
+ *   24 grey 1-1  → 1 green 1-1  (or 6 greens)
+ *   6 grey 1-2   → 1 grey 1-2
  *
- * Higher floors pay more dust per piece; same-tier craft still wants ten
- * of that rarity. Filter rules eat junk only: an upgrade versus worn
- * (or an empty slot) is never auto-salvaged. A grey mark then dusts
- * other greys; "worse than worn" also dusts a weak green.
+ * Farm drip keeps the forge moving between drops. Boss dust is a burst
+ * on the same pool, not a second loot table. Filter rules eat junk only:
+ * an upgrade versus worn (or an empty slot) is never auto-salvaged.
  */
 
 export const DUST_RARITY_BASE: Record<Rarity, number> = {
-  grey: 10,
-  green: 100,
-  blue: 1_000,
-  purple: 10_000,
-  yellow: 100_000,
-  red: 1_000_000,
+  grey: 5,
+  green: 20,
+  blue: 80,
+  purple: 320,
+  yellow: 1_280,
+  red: 5_120,
 }
 
-export const CRAFT_MULT = 10
+export const CRAFT_MULT = 6
 
 /**
- * Boss HP is 3.5× farm HP, so one boss fight lasts about 3.5 trash kills.
- * In that window farm yields p × 3.5 items, worth E[craftCost] each.
- * Boss dust is a fraction of that EV: close enough to be an alternative
- * currency path, low enough that repeating the boss is not better than
- * farming rats for gear. Repeat kills use the same roll — no extra chance.
+ * Boss HP is BOSS_HP_RATIO × farm HP, so one boss is that many trash kills
+ * of fight time. Dust is a fraction of the craft-value that farm would
+ * print in that window — an alternative path, not better than rats.
  *
- * 1-1: ~18% × 3.5 × ~163 craft-value × 0.85 ≈ 85 dust (range ~55–115).
- * A green 1-1 still costs 1000, so roughly a dozen bosses — a sink, not a
- * green printer. Higher floors scale with both tier and the rarer mix.
+ * 1-1 green craft is a handful of bosses or a farm-salvage session, not ten
+ * boss clears and not a two-kill printer.
  */
 export const BOSS_DUST_FRACTION = 0.85
 export const BOSS_DUST_SPREAD = 0.35
+
+export function farmKillDust(floor: number): number {
+  return Math.max(1, Math.floor(floor))
+}
 
 export function emptyLootFilter(): LootFilter {
   return {
