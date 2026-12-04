@@ -14,6 +14,8 @@ export function LiveSheet({
   state,
   onClose,
   onScroll,
+  veil,
+  onVeilClick,
   children,
 }: {
   title: string
@@ -22,6 +24,8 @@ export function LiveSheet({
   state: GameState
   onClose: () => void
   onScroll?: () => void
+  veil?: boolean
+  onVeilClick?: () => void
   children: ReactNode
 }) {
   const enemy = describeEnemy(state.enemyKind, state.fightingBoss)
@@ -37,7 +41,9 @@ export function LiveSheet({
         aria-label="Смотреть бой"
       />
       <section className="flex min-h-0 flex-1 flex-col rounded-t-2xl bg-[#140e0c]/95 ring-1 ring-white/15">
-        <div className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-3">
+        <div
+          className={`flex items-start justify-between gap-3 border-b border-white/10 px-4 py-3 ${veil ? "opacity-40" : ""}`}
+        >
           <div className="min-w-0">
             <h2 className="flex items-center gap-2 font-display text-lg text-bone">
               {title}
@@ -60,7 +66,17 @@ export function LiveSheet({
             </Button>
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-auto" onScroll={onScroll}>
+        <div className="relative min-h-0 flex-1 overflow-auto" onScroll={onScroll}>
+          {veil && (
+            <div
+              data-testid="equip-veil"
+              className="equip-veil"
+              onClick={(event) => {
+                event.stopPropagation()
+                onVeilClick?.()
+              }}
+            />
+          )}
           {children}
         </div>
       </section>
