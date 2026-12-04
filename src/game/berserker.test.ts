@@ -16,7 +16,9 @@ import {
   berserkerFrame,
   berserkerFrameMs,
   berserkerIdleLoopMs,
+  berserkerNextHitAfterKill,
   berserkerPostKillDelayMs,
+  berserkerWindupMs,
   deathDownStart,
   deathFrame,
   deathPhase,
@@ -118,6 +120,16 @@ describe("berserker swing animation", () => {
       ),
     ).toBe(0)
     expect(berserkerFrame(nextHit, nextHit, nextHit + interval, interval)).toBe(BERSERKER_HIT_FRAME)
+  })
+
+  it("starts the next fight from idle after a long death clip", () => {
+    const hitAt = 8_000
+    const interval = BASE_SWING_MS
+    const spawnAt = hitAt + 1_400
+    const nextHit = berserkerNextHitAfterKill(hitAt, spawnAt, interval)
+    expect(nextHit).toBe(spawnAt + berserkerWindupMs(interval))
+    expect(berserkerFrame(spawnAt, hitAt, nextHit, interval)).toBe(0)
+    expect(berserkerFrame(nextHit, hitAt, nextHit, interval)).toBe(BERSERKER_HIT_FRAME)
   })
 })
 

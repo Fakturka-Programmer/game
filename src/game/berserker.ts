@@ -38,6 +38,22 @@ export function berserkerPostKillDelayMs(intervalMs: number): number {
   return Math.round(BERSERKER_FRAME_COUNT * berserkerFrameMs(intervalMs))
 }
 
+/** Wind-up from idle to the thrust. Used as a round pause when recovery already played. */
+export function berserkerWindupMs(intervalMs: number): number {
+  return Math.round(BERSERKER_HIT_FRAME * berserkerFrameMs(intervalMs))
+}
+
+/**
+ * Next damage tick after a kill. If the death clip is still shorter than a
+ * full recovery, wait out that recovery. If the corpse already ate it, wait
+ * a wind-up from idle so the first swing on the new beast lands with HP.
+ */
+export function berserkerNextHitAfterKill(lastHitAt: number, now: number, intervalMs: number): number {
+  const recovered = (lastHitAt > 0 ? lastHitAt : now) + berserkerPostKillDelayMs(intervalMs)
+  if (recovered > now) return recovered
+  return now + berserkerWindupMs(intervalMs)
+}
+
 /**
  * Wind-up toward nextPlayerHitAt, impact on the swing that just landed
  * (lastHitAt), recovery after. Attack speed changes fps. The hit frame

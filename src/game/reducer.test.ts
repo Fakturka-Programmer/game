@@ -13,7 +13,15 @@ import { skillCost, totalSkillPurchases, xpToNextLevel } from "./progress.ts"
 import { ru } from "./content.ts"
 import { bossDustRange, emptyLootFilter } from "./dust.ts"
 import { emptyEquipped, fullSet, meanItem } from "./items.ts"
-import { berserkerPostKillDelayMs, deathDownStart, reviveReadyAt, YOU_DIED_MS } from "./berserker.ts"
+import {
+  BERSERKER_HIT_FRAME,
+  berserkerFrame,
+  berserkerNextHitAfterKill,
+  berserkerPostKillDelayMs,
+  deathDownStart,
+  reviveReadyAt,
+  YOU_DIED_MS,
+} from "./berserker.ts"
 import { ratDeathDoneAt, ratDeathMs } from "./rat.ts"
 import { snakeDeathDoneAt } from "./snake.ts"
 import { playerCombat } from "./stats.ts"
@@ -119,6 +127,18 @@ describe("farm", () => {
     expect(spawned.kills).toBe(1)
     expect(spawned.enemyFatalAt).toBe(0)
     expect(spawned.enemyKind).not.toBe("rat")
+    expect(spawned.lastHitAt).toBe(50)
+    const interval = playerCombat(spawned).interval
+    const appear = ratDeathDoneAt(50)
+    expect(spawned.nextPlayerHitAt).toBe(berserkerNextHitAfterKill(50, appear, interval))
+    expect(spawned.nextPlayerHitAt).toBeGreaterThan(appear)
+    expect(berserkerFrame(appear, spawned.lastHitAt, spawned.nextPlayerHitAt, interval)).toBe(0)
+    expect(berserkerFrame(spawned.nextPlayerHitAt, spawned.lastHitAt, spawned.nextPlayerHitAt, interval)).toBe(
+      BERSERKER_HIT_FRAME,
+    )
+    expect(spawned.enemyHp).toBe(enemyMaxHp(spawned.floor, false))
+    const poked = reduce(spawned, { type: "tick", now: spawned.nextPlayerHitAt }, calm)
+    expect(poked.enemyHp).toBeLessThan(spawned.enemyHp)
   })
 
   it("holds the snake corpse until the death clip ends", () => {
@@ -176,9 +196,9 @@ describe("farm", () => {
   })
 
   it("waits for the swing to recover before the next farm poke", () => {
-    const { state } = killCurrent(freshState())
-    expect(state.nextPlayerHitAt - state.lastHitAt).toBe(
-      berserkerPostKillDelayMs(playerCombat(state).interval),
+    const { state, now } = killCurrent(freshState())
+    expect(state.nextPlayerHitAt).toBe(
+      berserkerNextHitAfterKill(state.lastHitAt, now, playerCombat(state).interval),
     )
   })
 })
@@ -234,9 +254,9 @@ describe("boss", () => {
 
   it("waits for the swing to recover after a boss kill too", () => {
     const start = reduce(freshState(), { type: "challenge-boss", now: 10 }, calm)
-    const { state } = killCurrent(start, 10)
-    expect(state.nextPlayerHitAt - state.lastHitAt).toBe(
-      berserkerPostKillDelayMs(playerCombat(state).interval),
+    const { state, now } = killCurrent(start, 10)
+    expect(state.nextPlayerHitAt).toBe(
+      berserkerNextHitAfterKill(state.lastHitAt, now, playerCombat(state).interval),
     )
   })
 
